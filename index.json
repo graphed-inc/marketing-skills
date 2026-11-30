@@ -138,6 +138,12 @@
       "version": "0.1.0",
       "path": "skills/ai-seo-tool",
       "summary": "Deploy a hosted SEO app with an MCP server: site and keyword research, SERP link barrier, backlinks, AI mentions, keyword lists, keyword and link gap, daily rank tracker, Search Console + GA4 from the warehouse, site audit with Lighthouse, AI visibility, and a local rank grid, on DataForSEO and Serper through Graphed Tools"
+    },
+    {
+      "name": "ai-marketing-agent",
+      "version": "0.1.0",
+      "path": "skills/ai-marketing-agent",
+      "summary": "Deploy an AI teammate into a Slack workspace with the handle @graphed: mention it or DM it and it runs Claude Code in a Modal sandbox through Graphed Tools with the full graphed CLI, shows each step in plain English, answers in the thread with files and native Slack cards (tables, charts, buttons via json-render and the Chat SDK), keeps a shared memory in project storage, and shows the credits each request used"
     }
   ]
 }

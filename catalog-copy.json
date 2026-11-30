@@ -113,5 +113,12 @@
     "detail": "Keywords, backlinks, rankings and AI search in one app.",
     "summary": "Deploys an SEO app for your team and your agent. Research keywords, backlinks and competitors, find the keywords and links they have that you don't, track rankings every day, and see where AI answers mention you.",
     "themes": ["SEO", "Analytics"]
+  },
+  "ai-marketing-agent": {
+    "title": "AI marketing agent",
+    "outcome": "Put an AI teammate in my Slack",
+    "detail": "Mention @graphed and it does the work in the thread.",
+    "summary": "Deploys an AI teammate into your Slack. Mention it or send it a message and it pulls your numbers, researches, and makes files with your Graphed data and tools, then answers in the thread with tables, charts and next-step buttons. It remembers your company and shows what each task cost.",
+    "themes": ["Product", "Analytics"]
   }
 }

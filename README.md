@@ -28,6 +28,7 @@ Open the name for a short overview. Open Instructions for the steps your agent f
 | [Ad spy](skills/ad-spy/SKILL.md) | Deploys a competitor ad library that pulls Meta, Google and LinkedIn ads every day, plus a heat map of what your buyers say that no competitor ad says yet, with ad ideas for each gap. | [Instructions](skills/ad-spy/SKILL.md) |
 | [AI video editor](skills/ai-video-editor/SKILL.md) | Deploys a video review and editing app for your team. Upload your cameras and mics, and your agent cuts the episode, renders it in minutes, and applies the notes you leave on the video. | [Instructions](skills/ai-video-editor/SKILL.md) |
 | [AI SEO tool](skills/ai-seo-tool/SKILL.md) | Deploys an SEO app for your team and your agent. Research keywords, backlinks and competitors, find the keywords and links they have that you don't, track rankings every day, and see where AI answers mention you. | [Instructions](skills/ai-seo-tool/SKILL.md) |
+| [AI marketing agent](skills/ai-marketing-agent/SKILL.md) | Deploys an AI teammate into your Slack. Mention it or send it a message and it pulls your numbers, researches, and makes files with your Graphed data and tools, then answers in the thread with tables, charts and next-step buttons. It remembers your company and shows what each task cost. | [Instructions](skills/ai-marketing-agent/SKILL.md) |
 
 <!-- catalog:end -->
 
