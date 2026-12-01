@@ -248,8 +248,12 @@ export async function runPrompts(id, input, ctx, progress) {
   const items = [];
   for (const p of ps) for (const e of engines) if (engineFits(e, p) && !inFlight.has(`${p.id}:${e}`) && (input.force || !done.has(`${p.id}:${e}`))) items.push({ prompt: p, engine: e });
   // Scheduled and agent-started runs stay inside the brand's daily credit limit (whole prompts only).
+  // The limit keeps whole prompts in order, so put the prompts answered longest ago (or never) first: a run cut
+  // short today starts tomorrow with the ones left out, not with the same low prompt ids again.
   let dropped = 0;
   if (input.capped) {
+    const last = new Map((await q("SELECT prompt_id, max(at) AS at FROM answers WHERE brand_id = $1 AND ok GROUP BY prompt_id", [id])).map((r) => [r.prompt_id, new Date(r.at).getTime()]));
+    items.sort((x, y) => (last.get(x.prompt.id) || 0) - (last.get(y.prompt.id) || 0) || x.prompt.id - y.prompt.id);
     const fit = await fitToCap(b, items);
     dropped = fit.dropped;
     items.length = 0; items.push(...fit.items);

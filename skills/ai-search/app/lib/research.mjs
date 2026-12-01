@@ -152,7 +152,7 @@ export async function profiles(b, input, ctx, progress = () => {}) {
     progress(`reading ${p.site}`);
     const page = await call("serper:scrape", { url: p.url, includeMarkdown: true }, { ctx, ttlDays: input.fresh ? 0 : 7 }).catch(() => null);
     const text = String((page && (page.markdown || page.text)) || "").slice(0, 9000);
-    let j = { description: "", issues: [], other_company: "" };
+    let j = { description: "", issues: [], other_company: "" }, readErr = text ? null : "the page could not be fetched";
     if (text) j = await chatJson([{ role: "user", content:
 `A third-party profile page (${p.site}) about ${b.name} (${b.domain}).
 Ground truth from ${b.name}:
@@ -168,10 +168,13 @@ Return JSON only:
 {"description":"<how the page describes ${b.name}, 1-2 sentences, from the page>",
  "other_company":"<if this page is about a DIFFERENT company that shares the name, say which; else empty>",
  "issues":[{"field":"pricing|features|category|integrations|company|description|other","says":"<what the page says>","truth":"<what is true>","severity":"high|medium|low"}]}
-issues: only what is wrong or out of date against the ground truth (old prices, missing or removed features, old category, wrong HQ / founders / size). Empty if none.` }], { ctx, max_tokens: 1200, model: FAST_MODEL }).catch(() => j);
+issues: only what is wrong or out of date against the ground truth (old prices, missing or removed features, old category, wrong HQ / founders / size). Empty if none.` }], { ctx, max_tokens: 1200, model: FAST_MODEL }).catch((e) => { readErr = `the page could not be read: ${String(e.message || e).slice(0, 150)}`; return j; });
+    // A failed refresh never overwrites the last good read (its issues feed the action plan): keep it, mark the failure.
+    const prev = have.find((x) => x.url === p.url && x.checked_at);
+    if (readErr && prev) { out.push(await one("UPDATE profiles SET read_error = $2, failed_at = now() WHERE id = $1 RETURNING *", [prev.id, readErr])); return; }
     const row = await one(`INSERT INTO profiles (brand_id, site, url, description, issues, other_company, checked_at) VALUES ($1,$2,$3,$4,$5,$6,now())
-      ON CONFLICT (brand_id, url) DO UPDATE SET site=$2, description=$4, issues=$5, other_company=$6, checked_at=now() RETURNING *`,
-      [b.id, p.site, p.url, String(j.description || (text ? "" : "(page could not be read)")).slice(0, 600), JSON.stringify((j.issues || []).slice(0, 10)), j.other_company && String(j.other_company).length > 3 ? String(j.other_company).slice(0, 200) : null]);
+      ON CONFLICT (brand_id, url) DO UPDATE SET site=$2, description=$4, issues=$5, other_company=$6, checked_at=now(), read_error=$7, failed_at=CASE WHEN $7::text IS NULL THEN NULL ELSE now() END RETURNING *`,
+      [b.id, p.site, p.url, String(j.description || (readErr ? "(page could not be read)" : "")).slice(0, 600), JSON.stringify((j.issues || []).slice(0, 10)), j.other_company && String(j.other_company).length > 3 ? String(j.other_company).slice(0, 200) : null, readErr]);
     out.push(row);
   });
   // Consistency: your own site's descriptions (title, meta, Open Graph, Organization schema, About page, llms.txt)

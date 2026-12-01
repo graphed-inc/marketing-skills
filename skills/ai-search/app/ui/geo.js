@@ -267,7 +267,7 @@ async function pageProfiles(v, qs, t) {
     { k: "issues", t: "Outdated", w: 100, num: 1, v: (x) => (x.issues || []).length, f: (x) => ((x.issues || []).length ? `<b class="down">${(x.issues || []).length}</b>` : "0") },
     { k: "other_company", t: "Namesake", w: 120, f: (x) => (x.other_company ? '<span class="pill down">yes</span>' : '<span class="s">—</span>') },
     { k: "description", t: "Description", w: 380, f: (x) => `<span class="muted" title="${esc(x.description)}">${esc(x.description)}</span>` },
-    { k: "checked_at", t: "Checked", w: 100, f: (x) => `<span class="muted">${esc(ago(x.checked_at))}</span>` },
+    { k: "checked_at", t: "Checked", w: 130, f: (x) => `<span class="muted">${esc(ago(x.checked_at))}</span>${x.read_error ? ` <span class="pill down" title="Last refresh failed ${esc(ago(x.failed_at))}: ${esc(x.read_error)}. Showing the last good read.">refresh failed</span>` : ""}` },
   ] });
 }
 
@@ -428,10 +428,15 @@ async function pageAgents(v, qs, t) {
       read: (d) => ({ title: $("#at_t", d).value.trim(), task: $("#at_k", d).value.trim(), check_cmd: $("#at_c", d).value.trim(), docs_only: $("#at_d", d).checked }) });
     if (x && x.task) { await api(`/api/brands/${b.id}/agent-tests`, { body: x }).catch(fail); route(); }
   };
-  document.addEventListener("click", async function sug(e) {
-    if (e.target.closest("#at_s")) { e.preventDefault(); document.removeEventListener("click", sug); $("#dlg_no").click(); toast("Writing 3 tests…"); const list = await api(`/api/brands/${b.id}/agent-tests/suggest`, { body: {} }).catch(fail); if (list && list.length) { await api(`/api/brands/${b.id}/agent-tests`, { body: { items: list } }).catch(fail); toast(`${list.length} tests added`); route(); } }
-  });
 }
+// "Suggest 3 from my docs" sits in the New agent test dialog (outside #view): one listener for the whole app.
+document.addEventListener("click", async (e) => {
+  if (!e.target.closest("#at_s")) return;
+  const b = cur(); if (!b) return;
+  e.preventDefault(); $("#dlg_no").click(); toast("Writing 3 tests…");
+  const list = await api(`/api/brands/${b.id}/agent-tests/suggest`, { body: {} }).catch(fail);
+  if (list && list.length) { await api(`/api/brands/${b.id}/agent-tests`, { body: { items: list } }).catch(fail); toast(`${list.length} tests added`); route(); }
+});
 async function openRun(id) {
   const x = await api(`/api/agent-runs/${id}`);
   openDrawer(`${x.status.toUpperCase()} · ${x.model}`, `${x.stuck ? `<div class="section">Where it got stuck</div><div class="value">${esc(x.stuck).replace(/\n/g, "<br>")}</div>` : ""}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Copy the AI Visibility app template into a project folder and deploy it to Graphed Cloud.
+# Copy the AI Search app template into a project folder and deploy it to Graphed Cloud.
 #
-#   deploy.sh --account <act_…> [--slug ai-visibility] [--name "AI Visibility"] [--dir apps/<slug>]
+#   deploy.sh --account <act_…> [--slug ai-search] [--name "AI Search"] [--dir apps/<slug>]
 #             [--timezone America/New_York] [--secrets NAME,NAME] [--dry-run]
 #
 # --secrets: optional project secrets the web service gets, e.g. GITHUB_TOKEN,INSTANTLY_API_KEY,CURSOR_API_KEY,
@@ -14,7 +14,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP="$HERE/../app"
-SLUG="ai-visibility"; NAME="AI Visibility"; DIR=""; ACCOUNT=""; TZ_NAME=""; DRY=""; SECRETS="__keep__"
+SLUG="ai-search"; NAME="AI Search"; DIR=""; ACCOUNT=""; TZ_NAME=""; DRY=""; SECRETS="__keep__"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -55,7 +55,7 @@ case ",$SECRETS," in *,GRAPHED_*|*,DATABASE_URL,*|*,PORT,*) echo "--secrets cann
 # that folder's other files. An install has the app's own files (lib/engines.mjs, build-ui.mjs, graphed.yaml).
 if [[ -d "$DIR" && -n "$(ls -A "$DIR" 2>/dev/null)" ]]; then
   if [[ ! -f "$DIR/lib/engines.mjs" || ! -f "$DIR/build-ui.mjs" || ! -f "$DIR/graphed.yaml" ]] || ! grep -q "command: node server.mjs" "$DIR/graphed.yaml"; then
-    echo "$DIR is not empty and is not an AI Visibility install: pick an empty or new folder with --dir" >&2; exit 2
+    echo "$DIR is not empty and is not an AI Search install: pick an empty or new folder with --dir" >&2; exit 2
   fi
 fi
 case "$(cd "$(dirname "$DIR")" 2>/dev/null && pwd)/$(basename "$DIR")" in "$HOME"|"$HOME/"|"/"|"/."|"$HOME/.") echo "refusing --dir $DIR" >&2; exit 2 ;; esac

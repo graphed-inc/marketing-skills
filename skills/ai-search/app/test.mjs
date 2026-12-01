@@ -695,9 +695,40 @@ ok((await scheduled()).length === 0, "schedule does not double-queue");
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "aiv-dep-"));
     fs.writeFileSync(path.join(tmp, "notes.txt"), "keep me");
     const r = cp.spawnSync("bash", [dep, "--account", "act_test123456", "--dir", tmp], { encoding: "utf8" });
-    ok(r.status === 2 && /not an AI Visibility install/.test(r.stderr) && fs.existsSync(path.join(tmp, "notes.txt")), "deploy.sh refuses a non-empty folder that is not this app, and deletes nothing");
+    ok(r.status === 2 && /not an AI Search install/.test(r.stderr) && fs.existsSync(path.join(tmp, "notes.txt")), "deploy.sh refuses a non-empty folder that is not this app, and deletes nothing");
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+}
+
+// ---------- Greptile final pass on #922 (Nov 30 2026) ----------
+{
+  const BU = await import("./lib/budget.mjs");
+  const F = await import("./lib/fetch.mjs");
+  // A capped run starts with the prompt answered longest ago, not the lowest id.
+  const [pA, pB] = (await q("SELECT * FROM prompts WHERE brand_id = $1 AND active ORDER BY id LIMIT 2", [b.id]));
+  await pool.query("UPDATE answers SET at = now() - interval '30 days' WHERE prompt_id = $1", [pB.id]);
+  await pool.query("INSERT INTO answers (brand_id, prompt_id, engine, day, ok, text, at) VALUES ($1, $2, 'chatgpt', current_date - 3, true, 'x', now()) ON CONFLICT DO NOTHING", [b.id, pA.id]);
+  await pool.query("UPDATE answers SET at = now() WHERE prompt_id = $1 AND ok", [pA.id]);
+  await pool.query("DELETE FROM credit_log WHERE brand_id = $1", [b.id]);
+  const bc = await one("SELECT * FROM brands WHERE id = $1", [b.id]);
+  await pool.query("UPDATE brands SET daily_cap = $2 WHERE id = $1", [b.id, Math.ceil(BU.answerCredits(bc, "chatgpt"))]); // whole credits: room for one prompt, not two
+  const cj = await enqueue("run", { capped: true, force: true, engines: ["chatgpt"], promptIds: [pA.id, pB.id] }, b.id);
+  await runJob(cj);
+  const ran = (await q("SELECT DISTINCT prompt_id FROM answers WHERE job_id = $1", [cj.id])).map((r) => r.prompt_id);
+  ok(ran.length === 1 && ran[0] === pB.id, `a capped run asks the prompt answered longest ago first (ran ${JSON.stringify(ran)}, want [${pB.id}])`);
+  await pool.query("UPDATE brands SET daily_cap = 200 WHERE id = $1", [b.id]);
+  // A failed profile refresh keeps the last good read and marks the failure.
+  const pf = await one("INSERT INTO profiles (brand_id, site, url, description, issues, checked_at) VALUES ($1, 'G2', 'https://www.g2.com/products/keepme', 'old good read', $2, now() - interval '2 days') ON CONFLICT (brand_id, url) DO UPDATE SET issues = $2, description = 'old good read' RETURNING id", [b.id, JSON.stringify([{ field: "pricing", says: "$9", truth: "$19", severity: "high" }])]);
+  F.setFakeHttp(async () => ({ status: 404, body: "" }));
+  setFake(async (id, input, opts) => { if (id === "serper:scrape") throw new Error("scrape down"); return fakeTools(id, input, opts); }, fakeLlm, fakeWh);
+  await runJob(await enqueue("profiles", { find: false, fresh: true }, b.id));
+  setFake(fakeTools, fakeLlm, fakeWh); F.setFakeHttp(null);
+  const pf2 = await one("SELECT description, issues, read_error, failed_at FROM profiles WHERE id = $1", [pf.id]);
+  ok(pf2.description === "old good read" && pf2.issues.length === 1 && /could not be fetched/.test(pf2.read_error || "") && pf2.failed_at, "a failed profile refresh keeps the last good read (issues stay) and marks the failure");
+  // Page listeners: each page gets a fresh #view, and the agent-test suggest listener is bound once.
+  const fsm = await import("node:fs");
+  const appJs = fsm.readFileSync(new URL("./ui/app.js", import.meta.url), "utf8"), geoJs = fsm.readFileSync(new URL("./ui/geo.js", import.meta.url), "utf8");
+  ok(/old\.cloneNode\(false\)[\s\S]{0,40}old\.replaceWith\(v\)/.test(appJs) && !/async function sug\(/.test(geoJs), "route() swaps in a fresh #view (no stacked click handlers) and the suggest listener is global");
 }
 
 // HTTP: boot the server on the same in-memory DB is not possible (separate process), so check routes load.

@@ -1,6 +1,6 @@
-# AI Visibility: reference for coding agents
+# AI Search: reference for coding agents
 
-AI Visibility tracks how AI answer engines answer a brand's buyer prompts, and joins that with what
+AI Search tracks how AI answer engines answer a brand's buyer prompts, and joins that with what
 the brand's own Google Search Console and GA4 data say. One Node process (`server.mjs`) serves the
 page, the JSON API, the MCP server (`/mcp`) and the job worker. Postgres keeps everything.
 
@@ -97,7 +97,7 @@ schedule, weekday, daily limit) · Agent access (MCP tokens) · Credits.
 
 ## MCP (`lib/mcp.mjs`)
 
-`claude mcp add --transport http ai-visibility <app url>/mcp --header "Authorization: Bearer <aiv_…>"`
+`claude mcp add --transport http ai-search <app url>/mcp --header "Authorization: Bearer <aiv_…>"`
 
 Tokens: Agent access page, or `node cli.mjs token "<name>"` (printed one time; only the hash is stored).
 

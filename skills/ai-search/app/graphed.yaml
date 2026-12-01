@@ -1,5 +1,5 @@
-slug: ai-visibility
-name: AI Visibility
+slug: ai-search
+name: AI Search
 
 # AI search tracker: buyer prompts asked on ChatGPT, Google AI Overview, Google AI Mode, Gemini, Copilot (cloro
 # through Graphed Tools), Perplexity and Claude (Graphed LLM proxy); every answer read for mentions, position,

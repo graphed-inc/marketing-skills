@@ -1,5 +1,5 @@
 // Read-only smoke test, run inside the deployed image:
-//   graphed exec --project ai-visibility --account <act> -- node smoke.mjs
+//   graphed exec --project ai-search --account <act> -- node smoke.mjs
 // Starts a second copy of the server with the worker off, calls the read endpoints, writes nothing.
 import { spawn } from "node:child_process";
 
@@ -13,10 +13,10 @@ const get = async (path) => { const r = await fetch(base + path); if (!r.ok) thr
 try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch(base + "/health")).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
   await check("health", async () => (await get("/health")).ok || Promise.reject(new Error("not ok")));
-  await check("ui", async () => { const h = await get("/"); if (!h.includes("<title>AI Visibility</title>")) throw new Error("page"); });
+  await check("ui", async () => { const h = await get("/"); if (!h.includes("<title>AI Search</title>")) throw new Error("page"); });
   await check("meta", async () => `${(await get("/api/meta")).engines.length} engines`);
   await check("site snippet", async () => { const t = await get("/t.js"); if (!/aiv/.test(t)) throw new Error("no snippet"); });
-  await check("conversions refuse an unknown token", async () => { const r = await fetch(base + "/ingest/conv/ing_" + "0".repeat(48), { method: "POST", body: "{}" }); if (r.status !== 401) throw new Error(`status ${r.status}`); });
+  await check("conversions refuse an unknown token", async () => { const r = await fetch(base + "/ingest/conv/trk_" + "0".repeat(48), { method: "POST", body: "{}" }); if (r.status !== 401) throw new Error(`status ${r.status}`); });
   await check("log drain refuses an unknown token", async () => { const r = await fetch(base + "/ingest/ing_" + "0".repeat(48), { method: "POST", body: "x" }); if (r.status !== 401) throw new Error(`status ${r.status}`); });
   await check("mcp refuses without a token", async () => { const r = await fetch(base + "/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }); if (r.status !== 401) throw new Error(`status ${r.status}`); });
   await check("agent tokens", async () => `${(await get("/api/tokens")).tools.length} MCP tools`);

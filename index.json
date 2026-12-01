@@ -146,9 +146,9 @@
       "summary": "Deploy an AI teammate into a Slack workspace with the handle @graphed: mention it or DM it and it runs Claude Code in a Modal sandbox through Graphed Tools with the full graphed CLI, shows each step in plain English, answers in the thread with files and native Slack cards (tables, charts, buttons via json-render and the Chat SDK), keeps a shared memory in project storage, and shows the credits each request used"
     },
     {
-      "name": "ai-visibility",
-      "version": "0.1.0",
-      "path": "skills/ai-visibility",
+      "name": "ai-search",
+      "version": "0.2.0",
+      "path": "skills/ai-search",
       "summary": "Deploy a hosted AI search tracker with an MCP server: buyer prompts from 'best X for Y' searches with volume asked on ChatGPT, Google AI Overview, AI Mode, Gemini, Copilot (cloro through Graphed Tools), Perplexity and Claude; mentions, position, sentiment, cited pages and wrong claims per answer; GA4 + Search Console from the warehouse joined per page; opt-in schedules held to a daily credit limit"
     }
   ]

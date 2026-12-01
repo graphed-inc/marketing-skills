@@ -144,8 +144,8 @@ export const TOOLS = [
       by_brand: await q(`SELECT b.name, round(sum(c.credits)::numeric, 2) AS credits FROM credit_log c JOIN brands b ON b.id = c.brand_id WHERE c.at > now() - interval '30 days' GROUP BY 1 ORDER BY 2 DESC`) }) },
 ];
 
-const INFO = { name: "ai-visibility", version: "1.0.0" };
-const INSTRUCTIONS = "AI Visibility on Graphed Cloud: the full AI-search playbook. Tracks how ChatGPT, Google AI Overview, Google AI Mode, Gemini, Copilot, Perplexity, Claude, the OpenAI / Gemini APIs and coding agents answer a brand's prompts (mentioned vs recommended vs first pick, position, sentiment, cited pages, wrong claims, confusion with another company), checks the site for AI crawlers (robots.txt, Cloudflare blocks, no-JS text, llms.txt, pricing, canonicals, dead cited URLs), reads bot logs, third-party profiles and outreach targets, runs coding-agent install tests, and turns it all into a ranked action plan with drafted fixes and rechecks (action_plan, draft_fix, update_task, recheck_task). Joins GA4 + Search Console from the Graphed warehouse. Reading saved results is free. create_brand, keyword_research and run_prompts cost Graphed credits (1 credit = 1 cent): call estimate_run and tell the user the cost before run_prompts. Start with list_brands. Long jobs return a job_id: call get_job until it is done.";
+const INFO = { name: "ai-search", version: "1.0.0" };
+const INSTRUCTIONS = "AI Search on Graphed Cloud: the full AI-search playbook. Tracks how ChatGPT, Google AI Overview, Google AI Mode, Gemini, Copilot, Perplexity, Claude, the OpenAI / Gemini APIs and coding agents answer a brand's prompts (mentioned vs recommended vs first pick, position, sentiment, cited pages, wrong claims, confusion with another company), checks the site for AI crawlers (robots.txt, Cloudflare blocks, no-JS text, llms.txt, pricing, canonicals, dead cited URLs), reads bot logs, third-party profiles and outreach targets, runs coding-agent install tests, and turns it all into a ranked action plan with drafted fixes and rechecks (action_plan, draft_fix, update_task, recheck_task). Joins GA4 + Search Console from the Graphed warehouse. Reading saved results is free. create_brand, keyword_research and run_prompts cost Graphed credits (1 credit = 1 cent): call estimate_run and tell the user the cost before run_prompts. Start with list_brands. Long jobs return a job_id: call get_job until it is done.";
 
 async function rpc(method, params) {
   if (method === "initialize") return { protocolVersion: params.protocolVersion || "2025-06-18", capabilities: { tools: {} }, serverInfo: INFO, instructions: INSTRUCTIONS };
@@ -162,7 +162,7 @@ async function rpc(method, params) {
 
 export async function mcpRoute(req, res, readBody) {
   const send = (code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
-  if (!(await tokenOf(req))) { res.setHeader("www-authenticate", "Bearer"); return send(401, { error: "Send Authorization: Bearer <token>. Make a token on the Agent access page of AI Visibility." }); }
+  if (!(await tokenOf(req))) { res.setHeader("www-authenticate", "Bearer"); return send(401, { error: "Send Authorization: Bearer <token>. Make a token on the Agent access page of AI Search." }); }
   if (req.method !== "POST") { res.writeHead(405, { allow: "POST" }); return res.end(); }
   const body = await readBody(req);
   const one1 = async (m) => {

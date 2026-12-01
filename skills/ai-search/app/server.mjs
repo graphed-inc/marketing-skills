@@ -1,4 +1,4 @@
-// AI Visibility on Graphed Cloud (Profound-style): HTTP API + the UI (public/index.html) + the job worker.
+// AI Search on Graphed Cloud (Profound-style): HTTP API + the UI (public/index.html) + the job worker.
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { pool, q, one, migrate } from "./lib/db.mjs";
@@ -380,4 +380,4 @@ const server = http.createServer(async (req, res) => {
 await migrate();
 (await import("./lib/research.mjs")).backfillQtype().then((n) => n && console.log(`question type set on ${n} prompts`)).catch((e) => console.error("qtype backfill", e.message));
 if (!process.env.NO_WORKER) startWorker(Number(process.env.WORKER_SLOTS || 3));
-server.listen(PORT, () => console.log(`ai-visibility on :${PORT}`));
+server.listen(PORT, () => console.log(`ai-search on :${PORT}`));

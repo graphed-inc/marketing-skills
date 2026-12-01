@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>AI Visibility</title>
+<title>AI Search</title>
 <style>
   /* shadcn/ui tokens (new-york, light only) skinned orange #ff7700, ink #131316 */
   :root {
@@ -478,7 +478,7 @@
   .danger { border-color: #fecaca; }
   @media (max-width: 900px) { .setsec { grid-template-columns: 1fr; gap: 12px; } }
 
-  /* ---- AI Visibility additions ---- */
+  /* ---- AI Search additions ---- */
   .eng { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 22px; padding: 0 6px; border-radius: 6px; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .eng.y { background: #ecfdf3; color: #15803d; } .eng.n { background: var(--destructive-soft); color: #c40009; } .eng.x { background: var(--muted); color: var(--muted-foreground); }
   .lchart { position: relative; height: 220px; padding: 8px 0 26px 44px; }
@@ -524,7 +524,7 @@ table.mini tr:last-child td { border-bottom: 0; }
 <body>
 <div id="app">
   <aside>
-    <div class="sb-head"><div class="ws-ico">A</div><div style="flex:1"><b>AI Visibility</b><span>Graphed Cloud</span></div></div>
+    <div class="sb-head"><div class="ws-ico">A</div><div style="flex:1"><b>AI Search</b><span>Graphed Cloud</span></div></div>
     <div class="sb-group">
       <div class="sb-sec"><span>Brands</span><button class="btn btn-ghost btn-xs btn-icon" title="New brand" onclick="newBrand()" data-i="plus"></button></div>
       <div id="brands"></div>
@@ -537,7 +537,7 @@ table.mini tr:last-child td { border-bottom: 0; }
   </aside>
   <main>
     <div class="topbar">
-      <span class="crumb" id="crumb">AI Visibility</span><span class="sep" style="transform:rotate(20deg)"></span>
+      <span class="crumb" id="crumb">AI Search</span><span class="sep" style="transform:rotate(20deg)"></span>
       <b id="ttl" style="font-size:14px"></b>
       <span class="grow"></span>
       <span id="tactions"></span>
@@ -839,7 +839,7 @@ function grid(el, o) {
 }
 function clearSel() { if (S.sel) S.sel.clear(); $("#bulk").classList.remove("on"); }
 
-// ---------- AI Visibility pages ----------
+// ---------- AI Search pages ----------
 Object.assign(P, {
   bolt: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
   smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>',
@@ -949,8 +949,10 @@ async function route() {
   renderSidebar(nav);
   $("#tactions").innerHTML = "";
   $("#page").scrollTop = 0;
-  const v = $("#view");
-  v.innerHTML = "";
+  // A fresh #view for every page: listeners a page adds to it (Brief, Why them, agent-test buttons) go away
+  // with the page, so visiting a page twice never starts two jobs from one click.
+  const old = $("#view"), v = old.cloneNode(false);
+  old.replaceWith(v);
   const page = {
     home: pageHome, credits: pageCredits, agent: pageAgent,
     "b:overview": pageOverview, "b:prompts": pagePrompts, "b:competitors": pageCompetitors, "b:citations": pageCitations,
@@ -972,7 +974,7 @@ function renderSidebar(nav) {
     ${S.pid === p.id ? `<div class="sub">${B_NAV.map(([k, i, tl]) => k === "-" ? `<div class="sb-grp">${esc(tl)}</div>` : `<div class="tbl ${nav === "b:" + k ? "on" : ""}" onclick="go('#/b/${p.id}${k === "overview" ? "" : "/" + k}')">${ic(i, "sm")}<span class="nm">${tl}</span></div>`).join("")}</div>` : ""}`).join("")
     : `<div class="desc" style="padding:4px 8px">No brands yet. A brand is one company you track across ChatGPT, Google AI, Gemini, Copilot, Perplexity, Claude and coding agents.</div>`;
 }
-const head = (title, crumb = "AI Visibility") => { $("#ttl").textContent = title; $("#crumb").textContent = crumb; document.title = `${title} · AI Visibility`; };
+const head = (title, crumb = "AI Search") => { $("#ttl").textContent = title; $("#crumb").textContent = crumb; document.title = `${title} · AI Search`; };
 const cur = () => S.brands.find((p) => p.id === S.pid) || null;
 async function needBrand() {
   const p = await api(`/api/brands/${S.pid}`);
@@ -1050,7 +1052,7 @@ function wireRun(b, after) {
 // ---------- home ----------
 async function pageHome(v) {
   head("Brands");
-  v.innerHTML = `<div class="ph"><div><h1>AI Visibility</h1><p>The whole AI-search job in one app: find what buyers really ask, run it on ChatGPT, Google AI Overviews, AI Mode, Gemini, Copilot, Perplexity, Claude, the APIs and coding agents, track mentions vs recommendations vs citations, check your site for AI crawlers, fix what is wrong (pages, profiles, outreach, docs), and rerun to see what changed.</p></div></div>
+  v.innerHTML = `<div class="ph"><div><h1>AI Search</h1><p>The whole AI-search job in one app: find what buyers really ask, run it on ChatGPT, Google AI Overviews, AI Mode, Gemini, Copilot, Perplexity, Claude, the APIs and coding agents, track mentions vs recommendations vs citations, check your site for AI crawlers, fix what is wrong (pages, profiles, outreach, docs), and rerun to see what changed.</p></div></div>
     ${S.brands.length ? `<div data-g></div>` : `<div class="card"><div class="card-b">${nothing("No brands yet.")}<div style="padding:12px 0"><button class="btn btn-primary" onclick="newBrand()">${ic("plus")}Add your first brand</button></div></div></div>`}`;
   if (S.brands.length) grid($("[data-g]", v), { key: (x) => x.id, rows: S.brands, search: false, title: "Brands", onRow: (x) => go(`#/b/${x.id}`), cols: [
     { k: "name", t: "Brand", w: 220, f: (x) => `<b>${esc(x.name)}</b>` }, { k: "domain", t: "Domain", w: 200 }, { k: "prompts", t: "Prompts", w: 90, num: 1 },
@@ -1495,12 +1497,12 @@ async function pageAgent(v, qs, t) {
     if (!name) return;
     const tk = await api("/api/tokens", { body: { name } }).catch(fail);
     if (!tk) return;
-    const cmd = `claude mcp add --transport http ai-visibility ${url} --header "Authorization: Bearer ${tk.token}"`;
+    const cmd = `claude mcp add --transport http ai-search ${url} --header "Authorization: Bearer ${tk.token}"`;
     openDrawer("Token created", `<div class="alert alert-muted" style="margin-top:0">${ic("alert")}<span>Copy the token now. It is shown one time only.</span></div>
       <div class="section">Token</div><div class="codeline"><code>${esc(tk.token)}</code><button class="btn btn-ghost btn-xs" data-copy="${esc(tk.token)}">${ic("copy", "sm")}Copy</button></div>
       <div class="section">Add to Claude Code</div><div class="codeline"><code>${esc(cmd)}</code><button class="btn btn-ghost btn-xs" data-copy="${esc(cmd)}">${ic("copy", "sm")}Copy</button></div>
       <div class="section">Any other MCP client</div><div class="desc">URL <code>${esc(url)}</code>, transport HTTP, header <code>Authorization: Bearer ${esc(tk.prefix)}…</code></div>
-      <div class="section">Then ask</div><div class="value">Use ai-visibility: which prompts do competitors win for brand 1, and which pages do those answers cite?</div>`, `<button class="btn btn-primary" onclick="closeDrawer();route()">Done</button>`);
+      <div class="section">Then ask</div><div class="value">Use ai-search: which prompts do competitors win for brand 1, and which pages do those answers cite?</div>`, `<button class="btn btn-primary" onclick="closeDrawer();route()">Done</button>`);
     wire($("#drawer"));
   };
 }
@@ -1812,7 +1814,7 @@ async function pageProfiles(v, qs, t) {
     { k: "issues", t: "Outdated", w: 100, num: 1, v: (x) => (x.issues || []).length, f: (x) => ((x.issues || []).length ? `<b class="down">${(x.issues || []).length}</b>` : "0") },
     { k: "other_company", t: "Namesake", w: 120, f: (x) => (x.other_company ? '<span class="pill down">yes</span>' : '<span class="s">—</span>') },
     { k: "description", t: "Description", w: 380, f: (x) => `<span class="muted" title="${esc(x.description)}">${esc(x.description)}</span>` },
-    { k: "checked_at", t: "Checked", w: 100, f: (x) => `<span class="muted">${esc(ago(x.checked_at))}</span>` },
+    { k: "checked_at", t: "Checked", w: 130, f: (x) => `<span class="muted">${esc(ago(x.checked_at))}</span>${x.read_error ? ` <span class="pill down" title="Last refresh failed ${esc(ago(x.failed_at))}: ${esc(x.read_error)}. Showing the last good read.">refresh failed</span>` : ""}` },
   ] });
 }
 
@@ -1973,10 +1975,15 @@ async function pageAgents(v, qs, t) {
       read: (d) => ({ title: $("#at_t", d).value.trim(), task: $("#at_k", d).value.trim(), check_cmd: $("#at_c", d).value.trim(), docs_only: $("#at_d", d).checked }) });
     if (x && x.task) { await api(`/api/brands/${b.id}/agent-tests`, { body: x }).catch(fail); route(); }
   };
-  document.addEventListener("click", async function sug(e) {
-    if (e.target.closest("#at_s")) { e.preventDefault(); document.removeEventListener("click", sug); $("#dlg_no").click(); toast("Writing 3 tests…"); const list = await api(`/api/brands/${b.id}/agent-tests/suggest`, { body: {} }).catch(fail); if (list && list.length) { await api(`/api/brands/${b.id}/agent-tests`, { body: { items: list } }).catch(fail); toast(`${list.length} tests added`); route(); } }
-  });
 }
+// "Suggest 3 from my docs" sits in the New agent test dialog (outside #view): one listener for the whole app.
+document.addEventListener("click", async (e) => {
+  if (!e.target.closest("#at_s")) return;
+  const b = cur(); if (!b) return;
+  e.preventDefault(); $("#dlg_no").click(); toast("Writing 3 tests…");
+  const list = await api(`/api/brands/${b.id}/agent-tests/suggest`, { body: {} }).catch(fail);
+  if (list && list.length) { await api(`/api/brands/${b.id}/agent-tests`, { body: { items: list } }).catch(fail); toast(`${list.length} tests added`); route(); }
+});
 async function openRun(id) {
   const x = await api(`/api/agent-runs/${id}`);
   openDrawer(`${x.status.toUpperCase()} · ${x.model}`, `${x.stuck ? `<div class="section">Where it got stuck</div><div class="value">${esc(x.stuck).replace(/\n/g, "<br>")}</div>` : ""}

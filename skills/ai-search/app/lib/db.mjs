@@ -240,6 +240,8 @@ async function migrateGeo() {
       checked_at  timestamptz,
       UNIQUE (brand_id, url)
     );
+    ALTER TABLE profiles ADD COLUMN IF NOT EXISTS read_error text;   -- the last refresh failed (the last good read is kept)
+    ALTER TABLE profiles ADD COLUMN IF NOT EXISTS failed_at timestamptz;
     -- People to contact: list-article authors, sites to correct, threads to answer.
     CREATE TABLE IF NOT EXISTS outreach (
       id          serial PRIMARY KEY,

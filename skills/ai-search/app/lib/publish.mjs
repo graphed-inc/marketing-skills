@@ -85,7 +85,7 @@ export async function publishTask(b, id, via) {
     const g = p.github || {};
     if (!/^[\w.-]+\/[\w.-]+$/.test(g.repo || "")) throw new Error("set the GitHub repo (owner/name) in Settings → Publishing");
     const tok = need("GITHUB_TOKEN");
-    const H = { authorization: `Bearer ${tok}`, accept: "application/vnd.github+json", "content-type": "application/json", "user-agent": "ai-visibility" };
+    const H = { authorization: `Bearer ${tok}`, accept: "application/vnd.github+json", "content-type": "application/json", "user-agent": "ai-search" };
     const api = (path, init = {}) => send(`https://api.github.com/repos/${g.repo}${path}`, { ...init, headers: H });
     const base = g.branch || "main";
     const ref = await api(`/git/ref/heads/${encodeURIComponent(base)}`, { method: "GET" });
@@ -96,7 +96,7 @@ export async function publishTask(b, id, via) {
     const file = `${String(g.dir || "ai-search-fixes").replace(/^\/+|\/+$/g, "")}/${slugify(t.title)}.md`;
     const put = await api(`/contents/${file.split("/").map(encodeURIComponent).join("/")}`, { method: "PUT", body: JSON.stringify({ message: `AI search fix: ${t.title}`.slice(0, 120), content: Buffer.from(`<!-- ${t.kind} task ${t.id}: ${t.title} -->\n\n${t.draft}\n`).toString("base64"), branch }) });
     if (!put.ok) throw new Error(`GitHub: could not write ${file} (${put.status})`);
-    const pr = await api("/pulls", { method: "POST", body: JSON.stringify({ title: `AI search fix: ${t.title}`.slice(0, 200), head: branch, base, body: `${t.detail}\n\n${t.url ? `Page: ${t.url}\n\n` : ""}Impact ${t.impact}/100 · from the AI Visibility action plan (task ${t.id}). Review the [CHECK] notes before you merge.` }) });
+    const pr = await api("/pulls", { method: "POST", body: JSON.stringify({ title: `AI search fix: ${t.title}`.slice(0, 200), head: branch, base, body: `${t.detail}\n\n${t.url ? `Page: ${t.url}\n\n` : ""}Impact ${t.impact}/100 · from the AI Search action plan (task ${t.id}). Review the [CHECK] notes before you merge.` }) });
     if (!pr.ok) throw new Error(`GitHub: could not open the pull request (${pr.status})`);
     out = { via: "github", at: new Date().toISOString(), url: pr.json.html_url, file, branch };
   } else throw new Error("via must be webhook or github");
@@ -109,7 +109,7 @@ export async function deliverAlerts(b) {
   const rows = (await pool.query("SELECT * FROM alerts WHERE brand_id = $1 AND sent_at IS NULL ORDER BY id LIMIT 50", [b.id])).rows;
   if (!rows.length || (!a.slack && !a.webhook)) return { alerts: rows.length, sent: 0 };
   const lines = rows.map((r) => `• ${r.title}${r.detail ? ` — ${r.detail}` : ""}`).join("\n");
-  if (a.slack) { const r = await send(a.slack, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: `*AI Visibility · ${b.name}*\n${lines}`.slice(0, 3900) }) }); if (!r.ok) throw new Error(`Slack answered ${r.status}`); }
+  if (a.slack) { const r = await send(a.slack, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: `*AI Search · ${b.name}*\n${lines}`.slice(0, 3900) }) }); if (!r.ok) throw new Error(`Slack answered ${r.status}`); }
   if (a.webhook) {
     const body = JSON.stringify({ event: "alerts", brand: { id: b.id, name: b.name, domain: b.domain }, alerts: rows.map(({ id, kind, title, detail, at }) => ({ id, kind, title, detail, at })) });
     const headers = { "content-type": "application/json" };

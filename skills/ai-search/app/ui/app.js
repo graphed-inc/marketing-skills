@@ -1,4 +1,4 @@
-// ---------- AI Visibility pages ----------
+// ---------- AI Search pages ----------
 Object.assign(P, {
   bolt: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
   smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>',
@@ -108,8 +108,10 @@ async function route() {
   renderSidebar(nav);
   $("#tactions").innerHTML = "";
   $("#page").scrollTop = 0;
-  const v = $("#view");
-  v.innerHTML = "";
+  // A fresh #view for every page: listeners a page adds to it (Brief, Why them, agent-test buttons) go away
+  // with the page, so visiting a page twice never starts two jobs from one click.
+  const old = $("#view"), v = old.cloneNode(false);
+  old.replaceWith(v);
   const page = {
     home: pageHome, credits: pageCredits, agent: pageAgent,
     "b:overview": pageOverview, "b:prompts": pagePrompts, "b:competitors": pageCompetitors, "b:citations": pageCitations,
@@ -131,7 +133,7 @@ function renderSidebar(nav) {
     ${S.pid === p.id ? `<div class="sub">${B_NAV.map(([k, i, tl]) => k === "-" ? `<div class="sb-grp">${esc(tl)}</div>` : `<div class="tbl ${nav === "b:" + k ? "on" : ""}" onclick="go('#/b/${p.id}${k === "overview" ? "" : "/" + k}')">${ic(i, "sm")}<span class="nm">${tl}</span></div>`).join("")}</div>` : ""}`).join("")
     : `<div class="desc" style="padding:4px 8px">No brands yet. A brand is one company you track across ChatGPT, Google AI, Gemini, Copilot, Perplexity, Claude and coding agents.</div>`;
 }
-const head = (title, crumb = "AI Visibility") => { $("#ttl").textContent = title; $("#crumb").textContent = crumb; document.title = `${title} · AI Visibility`; };
+const head = (title, crumb = "AI Search") => { $("#ttl").textContent = title; $("#crumb").textContent = crumb; document.title = `${title} · AI Search`; };
 const cur = () => S.brands.find((p) => p.id === S.pid) || null;
 async function needBrand() {
   const p = await api(`/api/brands/${S.pid}`);
@@ -209,7 +211,7 @@ function wireRun(b, after) {
 // ---------- home ----------
 async function pageHome(v) {
   head("Brands");
-  v.innerHTML = `<div class="ph"><div><h1>AI Visibility</h1><p>The whole AI-search job in one app: find what buyers really ask, run it on ChatGPT, Google AI Overviews, AI Mode, Gemini, Copilot, Perplexity, Claude, the APIs and coding agents, track mentions vs recommendations vs citations, check your site for AI crawlers, fix what is wrong (pages, profiles, outreach, docs), and rerun to see what changed.</p></div></div>
+  v.innerHTML = `<div class="ph"><div><h1>AI Search</h1><p>The whole AI-search job in one app: find what buyers really ask, run it on ChatGPT, Google AI Overviews, AI Mode, Gemini, Copilot, Perplexity, Claude, the APIs and coding agents, track mentions vs recommendations vs citations, check your site for AI crawlers, fix what is wrong (pages, profiles, outreach, docs), and rerun to see what changed.</p></div></div>
     ${S.brands.length ? `<div data-g></div>` : `<div class="card"><div class="card-b">${nothing("No brands yet.")}<div style="padding:12px 0"><button class="btn btn-primary" onclick="newBrand()">${ic("plus")}Add your first brand</button></div></div></div>`}`;
   if (S.brands.length) grid($("[data-g]", v), { key: (x) => x.id, rows: S.brands, search: false, title: "Brands", onRow: (x) => go(`#/b/${x.id}`), cols: [
     { k: "name", t: "Brand", w: 220, f: (x) => `<b>${esc(x.name)}</b>` }, { k: "domain", t: "Domain", w: 200 }, { k: "prompts", t: "Prompts", w: 90, num: 1 },
@@ -654,12 +656,12 @@ async function pageAgent(v, qs, t) {
     if (!name) return;
     const tk = await api("/api/tokens", { body: { name } }).catch(fail);
     if (!tk) return;
-    const cmd = `claude mcp add --transport http ai-visibility ${url} --header "Authorization: Bearer ${tk.token}"`;
+    const cmd = `claude mcp add --transport http ai-search ${url} --header "Authorization: Bearer ${tk.token}"`;
     openDrawer("Token created", `<div class="alert alert-muted" style="margin-top:0">${ic("alert")}<span>Copy the token now. It is shown one time only.</span></div>
       <div class="section">Token</div><div class="codeline"><code>${esc(tk.token)}</code><button class="btn btn-ghost btn-xs" data-copy="${esc(tk.token)}">${ic("copy", "sm")}Copy</button></div>
       <div class="section">Add to Claude Code</div><div class="codeline"><code>${esc(cmd)}</code><button class="btn btn-ghost btn-xs" data-copy="${esc(cmd)}">${ic("copy", "sm")}Copy</button></div>
       <div class="section">Any other MCP client</div><div class="desc">URL <code>${esc(url)}</code>, transport HTTP, header <code>Authorization: Bearer ${esc(tk.prefix)}…</code></div>
-      <div class="section">Then ask</div><div class="value">Use ai-visibility: which prompts do competitors win for brand 1, and which pages do those answers cite?</div>`, `<button class="btn btn-primary" onclick="closeDrawer();route()">Done</button>`);
+      <div class="section">Then ask</div><div class="value">Use ai-search: which prompts do competitors win for brand 1, and which pages do those answers cite?</div>`, `<button class="btn btn-primary" onclick="closeDrawer();route()">Done</button>`);
     wire($("#drawer"));
   };
 }

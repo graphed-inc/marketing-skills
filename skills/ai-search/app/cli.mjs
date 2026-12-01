@@ -1,5 +1,5 @@
 // Terminal access (inside the deployed image):
-//   graphed exec --project ai-visibility --account <act> -- node cli.mjs <command>
+//   graphed exec --project ai-search --account <act> -- node cli.mjs <command>
 //     brands                              list brands
 //     add <domain> [name] [--competitors "Name, rival.com; Other, other.com"] [--topics "a, b"] [--no-keywords]
 //                                         new brand + setup (inline, ≈ 30 credits with keyword research)
@@ -20,7 +20,7 @@
 //     variants, compare, dev-prompts, releases, agent-test, logs, bots, threads, outreach-check, code-sources,
 //     research-ideas, docs-audit, watch, sync-replies, publish, send, conversions, alerts
 //   --out <key>  also save the output to project storage (exec output often drops), then:
-//     graphed storage download <key> . --project ai-visibility
+//     graphed storage download <key> . --project ai-search
 import { migrate, pool, q, one } from "./lib/db.mjs";
 import { enqueue, runJob, brand } from "./lib/jobs.mjs";
 import { overview, promptTable, citations } from "./lib/metrics.mjs";

@@ -10,7 +10,7 @@ const page = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>AI Visibility</title>
+<title>AI Search</title>
 <style>
 ${r("clay.css")}
 ${r("extra.css")}
