@@ -120,5 +120,12 @@
     "detail": "Mention @graphed and it does the work in the thread.",
     "summary": "Deploys an AI teammate into your Slack. Mention it or send it a message and it pulls your numbers, researches, and makes files with your Graphed data and tools, then answers in the thread with tables, charts and next-step buttons. It remembers your company and shows what each task cost.",
     "themes": ["Product", "Analytics"]
+  },
+  "ai-visibility": {
+    "title": "AI visibility",
+    "outcome": "See if AI recommends my brand",
+    "detail": "ChatGPT, Google AI, Gemini, Copilot, Perplexity and Claude answers, tracked.",
+    "summary": "Deploys an AI search tracker for your team and your agent. See how often ChatGPT, Google AI, Gemini, Copilot, Perplexity and Claude name you or a competitor for the questions your buyers ask, which pages they cite, and how many visits AI sends you.",
+    "themes": ["SEO", "Analytics"]
   }
 }
