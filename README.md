@@ -31,6 +31,7 @@ Open the name for a short overview. Open Instructions for the steps your agent f
 | [AI marketing agent](skills/ai-marketing-agent/SKILL.md) | Deploys an AI teammate into your Slack. Mention it or send it a message and it pulls your numbers, researches, and makes files with your Graphed data and tools, then answers in the thread with tables, charts and next-step buttons. It remembers your company and shows what each task cost. | [Instructions](skills/ai-marketing-agent/SKILL.md) |
 | [AI search](skills/ai-search/SKILL.md) | Deploys an AI search tracker for your team and your agent. See how often ChatGPT, Google AI, Gemini, Copilot, Perplexity and Claude name you or a competitor for the questions your buyers ask, which pages they cite, and how many visits AI sends you. | [Instructions](skills/ai-search/SKILL.md) |
 | [TAM map](skills/tam-map/SKILL.md) | Deploys a market map for your team. It builds your full list of target companies from your website, scores how well each one fits, watches for buying signals like funding, hiring and news, and writes today's list of accounts to contact with a first email. | [Instructions](skills/tam-map/SKILL.md) |
+| [AI story shorts](skills/ai-story-shorts/SKILL.md) | Turns a true story or a person's crazy facts into a 30–60 second vertical cartoon short. Your agent checks the facts, writes the script, designs the characters, animates every shot and edits it with a narrator voice, captions and music. | [Instructions](skills/ai-story-shorts/SKILL.md) |
 
 <!-- catalog:end -->
 

@@ -156,6 +156,12 @@
       "version": "0.1.0",
       "path": "skills/tam-map",
       "summary": "Deploy a hosted TAM + buying-signals app with a read-only team API: website to ICP, TAM from Apollo firmographic search, Exa semantic search, customer lookalikes and imported domains; Apollo enrich; signals (funding, hiring, news, M&A, tech change, headcount and traffic growth, shared investor, custom yes/no with citations, champion job change, warm paths, inbound webhook); fit and heat scores with reasons, tiers, a USA map, and a daily Today list of accounts with why-now, a verified contact and a first email draft (drafts only)"
+    },
+    {
+      "name": "ai-story-shorts",
+      "version": "0.1.0",
+      "path": "skills/ai-story-shorts",
+      "summary": "Turn a true story or a crazy-facts topic into a 30-60 s vertical animated short in a hand-inked cartoon style: fact-checked script, original cast with model sheets, one GPT Image 2.5 still per shot, Seedance 2.5 clips, narrator voice, word-timed captions, whip cuts, music and a few sound effects, all through Graphed Tools"
     }
   ]
 }
