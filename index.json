@@ -150,6 +150,12 @@
       "version": "0.2.0",
       "path": "skills/ai-search",
       "summary": "Deploy a hosted AI search tracker with an MCP server: buyer prompts from 'best X for Y' searches with volume asked on ChatGPT, Google AI Overview, AI Mode, Gemini, Copilot (cloro through Graphed Tools), Perplexity and Claude; mentions, position, sentiment, cited pages and wrong claims per answer; GA4 + Search Console from the warehouse joined per page; opt-in schedules held to a daily credit limit"
+    },
+    {
+      "name": "tam-map",
+      "version": "0.1.0",
+      "path": "skills/tam-map",
+      "summary": "Deploy a hosted TAM + buying-signals app with a read-only team API: website to ICP, TAM from Apollo firmographic search, Exa semantic search, customer lookalikes and imported domains; Apollo enrich; signals (funding, hiring, news, M&A, tech change, headcount and traffic growth, shared investor, custom yes/no with citations, champion job change, warm paths, inbound webhook); fit and heat scores with reasons, tiers, a USA map, and a daily Today list of accounts with why-now, a verified contact and a first email draft (drafts only)"
     }
   ]
 }

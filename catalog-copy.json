@@ -127,5 +127,12 @@
     "detail": "ChatGPT, Google AI, Gemini, Copilot, Perplexity and Claude answers, tracked.",
     "summary": "Deploys an AI search tracker for your team and your agent. See how often ChatGPT, Google AI, Gemini, Copilot, Perplexity and Claude name you or a competitor for the questions your buyers ask, which pages they cite, and how many visits AI sends you.",
     "themes": ["SEO", "Analytics"]
+  },
+  "tam-map": {
+    "title": "TAM map",
+    "outcome": "Know which accounts to work today",
+    "detail": "Your whole market, scored by fit and buying signals.",
+    "summary": "Deploys a market map for your team. It builds your full list of target companies from your website, scores how well each one fits, watches for buying signals like funding, hiring and news, and writes today's list of accounts to contact with a first email.",
+    "themes": ["Outbound", "Analytics"]
   }
 }
