@@ -1,6 +1,6 @@
 # Integrate: seo
 
-You are integrating the SEO agent plugin into this Graphed project. Work the
+You are integrating the SEO skill into this Graphed project. Work the
 steps in order. The `files/` directory beside this runbook is tested
 reference source — adapt it into the project, don't rewrite it.
 
@@ -21,9 +21,8 @@ user is unsure.
 
 ## Scaffold 0.1.0
 
-This kit needs scaffold `>=0.2.0`. `graphed plugins add` stops on a `0.1.0`
-stamp. `--force` only stages this kit. Upgrade the project first, then set
-`scaffold.version` in `graphed.yaml` to `0.2.0`.
+This kit needs scaffold `>=0.2.0`. A project stamped `0.1.0` needs an
+upgrade first. Then set `scaffold.version` in `graphed.yaml` to `0.2.0`.
 
 - `packages/core`: `kysely` `^0.29.9`, `zod` `^4.6.7`.
 - `packages/dashboard`: `next` `^16.4.6`. If `postcss` is a direct
@@ -149,10 +148,8 @@ stamp. `--force` only stages this kit. Upgrade the project first, then set
    { key: "seo", label: "SEO", href: "/seo", group: "Channels", enabled: true },
    ```
 
-8. **Wire the manifest.** If `graphed plugins add seo --apply-manifest` was
-   used, the `seo-publish-daily` and `seo-refresh` jobs are already in
-   `graphed.yaml` — verify both. Otherwise merge the kit's `manifest.yaml`
-   by hand. Neither job ships with an `env` list: drafting, research, and
+8. **Wire the manifest.** Merge this skill's `manifest.yaml` into
+   `graphed.yaml`. Neither job ships with an `env` list: drafting, research, and
    refresh use Graphed Tools, which the runtime injects. Then add the
    secrets for the chosen CMS to **both** jobs' `env` lists (refresh needs
    them only once `SEO_REFRESH_APPLY` is turned on, but add them with the

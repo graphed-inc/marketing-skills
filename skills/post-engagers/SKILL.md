@@ -1,6 +1,6 @@
 ---
 name: post-engagers
-description: "Deploy a hosted Post Engagers app on Graphed: paste a LinkedIn post, or track LinkedIn profiles daily, and get everyone who reacted or commented as a lead list. Each person gets a full profile and an email from a GetLeads → LeadMagic → Apollo waterfall, checked by MillionVerifier, in the project's Postgres, with a searchable table and CSV export. By default ask for a LinkedIn post or profile and queue the first list from the terminal; do not send them into the app to paste the URL. Use when the user wants a LinkedIn engager tool for their team, wants to track a profile's net-new engagers every day, or invokes /graphed:post-engagers."
+description: "When the user wants leads from LinkedIn engagement, or asks to track who reacts to or comments on a post or a profile every day: a LinkedIn engager tool for their team. Deploys a hosted Post Engagers app on Graphed: paste a post or track profiles daily, and every reactor and commenter lands with a full profile and an email from a GetLeads → LeadMagic → Apollo waterfall checked by MillionVerifier, in a searchable table with CSV export. By default ask for a post or profile and queue the first list from the terminal; do not send the user into the app to paste the URL. For a one-off pull, see enrich-linkedin-engagers. Also /graphed:post-engagers."
 argument-hint: "[linkedin post url | linkedin profile url]"
 ---
 

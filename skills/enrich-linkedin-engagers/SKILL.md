@@ -1,6 +1,6 @@
 ---
 name: enrich-linkedin-engagers
-description: "Scrape people who engaged with a LinkedIn profile or post, find their emails, and verify them with MillionVerifier. Use when the user gives a LinkedIn user or post and wants those engagers enriched, or invokes /graphed:enrich-linkedin-engagers."
+description: "When the user wants the people who engaged with a LinkedIn profile or post, or asks who liked or commented and how to reach them: scrape the engagers, find their emails, and verify them with MillionVerifier. For a hosted tool the team reuses every day, see post-engagers. Also /graphed:enrich-linkedin-engagers."
 argument-hint: "<linkedin profile or post url>"
 ---
 

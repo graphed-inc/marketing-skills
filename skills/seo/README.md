@@ -79,7 +79,7 @@ a draft, and a live Ghost or Strapi post stays live.
 
 ## Metrics
 
-Every plugin must show what it's doing. `/seo` opens with the funnel:
+`/seo` opens with the funnel:
 published posts (local DB) → indexed → impressions → clicks (Google Search
 Console, trailing 28 days, scoped to the posts we published), plus the
 site-wide GSC totals for context.
@@ -163,7 +163,7 @@ and running `graphed secrets set`.
   `GRAPHED_TOOLS_URL` are injected in cloud and by `graphed dev run`. There
   is no OpenRouter, Serper, or Exa API key to set. `OPENROUTER_MODEL`
   (default `anthropic/claude-sonnet-4.5`) selects the model on that proxy.
-- CMS secrets only for the CMS you pick (see `plugin.yaml`)
+- CMS secrets only for the CMS you pick (see `kit.yaml`)
 - For metrics: a Google Search Console source on the account and its schema
   name in `client.config.json` (see above)
 

@@ -20,9 +20,8 @@ for an OpenRouter, Anthropic, or OpenAI key.
 
 ## Scaffold 0.1.0
 
-This kit needs scaffold `>=0.2.0`. `graphed plugins add` stops on a `0.1.0`
-stamp. `--force` only stages this kit. Upgrade the project first, then set
-`scaffold.version` in `graphed.yaml` to `0.2.0`.
+This kit needs scaffold `>=0.2.0`. A project stamped `0.1.0` needs an
+upgrade first. Then set `scaffold.version` in `graphed.yaml` to `0.2.0`.
 
 - `packages/core`: `kysely` `^0.29.9`, `zod` `^4.6.7`.
 - `packages/dashboard`: `next` `^16.4.6`. If `postcss` is a direct
@@ -103,9 +102,8 @@ stamp. `--force` only stages this kit. Upgrade the project first, then set
    },
    ```
 
-6. **Wire the manifest.** If `graphed plugins add outbound --apply-manifest`
-   was used, confirm `outbound-replies` is in `graphed.yaml`. Otherwise
-   merge the kit's `manifest.yaml`. Leave `INSTANTLY_API_KEY` off every
+6. **Wire the manifest.** Merge this skill's `manifest.yaml` into
+   `graphed.yaml`. Leave `INSTANTLY_API_KEY` off every
    `env` list until the operator has a key — listing it blocks deploy
    with `waiting_for_secrets`.
 

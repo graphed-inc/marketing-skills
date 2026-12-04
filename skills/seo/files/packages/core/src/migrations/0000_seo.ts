@@ -1,6 +1,6 @@
 import { type Kysely, sql } from "kysely";
 
-// The whole SEO plugin schema in one file — this is a kit template, and the
+// The whole SEO skill schema in one file — this is a kit template, and the
 // number is a placeholder: the integrating agent renames it to the project's
 // next free migration number (see AGENT.md).
 //

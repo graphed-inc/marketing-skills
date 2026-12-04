@@ -1,4 +1,4 @@
-# Fragment merged into graphed.yaml by `graphed plugins add google-ads --apply-manifest`.
+# Fragment the Google Ads skill merges into graphed.yaml.
 #
 # No secrets are declared on the job: GRAPHED_TOKEN / GRAPHED_WAREHOUSE_URL
 # / GRAPHED_TOOLS_URL are injected by the runtime. The LLM uses Graphed

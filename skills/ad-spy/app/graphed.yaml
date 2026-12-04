@@ -1,8 +1,7 @@
 slug: ad-spy
 name: Ad Spy
 
-# Scaffold provenance. The Graphed CLI reads this to check plugin
-# compatibility; it is stripped on deploy and never sent to the server.
+# Scaffold provenance. Stripped on deploy and never sent to the server.
 scaffold:
   name: base
   version: 0.1.0

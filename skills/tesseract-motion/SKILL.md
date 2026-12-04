@@ -1,6 +1,6 @@
 ---
 name: tesseract-motion
-description: Create editable motion graphics locally in Tesseract, including full-frame animated scenes, typography, diagrams, lower thirds, and overlays on supplied footage. Use for focused motion-design work; use tesseract-video for assembling or revising a complete footage edit.
+description: "When the user wants an editable motion graphic made locally in Tesseract: full-frame animated scenes, typography, diagrams, lower thirds, and overlays on supplied footage. Use for focused motion-design work; use tesseract-video for assembling or revising a complete footage edit."
 ---
 
 # Design motion with Tesseract

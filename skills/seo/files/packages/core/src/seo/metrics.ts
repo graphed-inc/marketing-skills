@@ -2,7 +2,7 @@ import { getDb } from "../db/index";
 import { loadClientConfig } from "./config";
 import { warehouseConfigured, warehouseQuery } from "./warehouse";
 
-// Metrics = "what is the system doing?" Every plugin should answer that.
+// Metrics = "what is the system doing?"
 //
 // The headline funnel is scoped to the plugin's own output — published
 // articles joined to their Search Console page rows — with site-wide GSC
@@ -15,7 +15,7 @@ import { warehouseConfigured, warehouseQuery } from "./warehouse";
 // The name is per-client config: `metrics.searchConsoleSchema` in
 // client.config.json, discovered via `graphed warehouse query -- "SHOW DATABASES"`.
 //
-// Google Search Console (this plugin uses it):
+// Google Search Console (this skill uses it):
 //   page_report(date Date32, site, search_type, country, device,
 //               page String, clicks, impressions, ctr, position Float64?)
 //   keyword_page_report(...)          same + query String

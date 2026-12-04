@@ -56,20 +56,19 @@ everything.
 - Secrets are never committed. Declare the env name in `graphed.yaml`, set
   the value with `graphed secrets set <NAME>`, validate it with `envSlice()`.
 
-## Plugins
+## Skills
 
 Capabilities (SEO, outbound, ads, ...) come from the Graphed registry:
 
 ```bash
-graphed plugins list
-graphed plugins add <name>
+graphed skills sync
 ```
 
-`add` stages a kit at `.graphed/plugins/<name>/` — read its `AGENT.md` and
-follow it end to end. The kit's `files/` are tested reference source: adapt
-them into this repo's conventions; do not invent a parallel structure. Every
-kit's runbook ends in a verification checklist — run it locally (compose
-Postgres) before deploying.
+Invoke `/graphed:seo`, `/graphed:google-ads`, or `/graphed:outbound`. Read
+that skill's `AGENT.md` and follow it end to end. Its `files/` are tested
+reference source: adapt them into this repo's conventions; do not invent a
+parallel structure. Every runbook ends in a verification checklist — run it
+locally (compose Postgres) before deploying.
 
 ## Safety
 

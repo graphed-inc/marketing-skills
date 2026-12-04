@@ -150,13 +150,13 @@ export default async function OverviewPage() {
             <CardHeader>
               <CardTitle className="text-base">Add a capability</CardTitle>
               <CardDescription>
-                Plugins register a page under the sidebar.
+                Skills register a page under the sidebar.
               </CardDescription>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
-              <code>graphed plugins list</code>, then{" "}
-              <code>graphed plugins add &lt;name&gt;</code> and follow the
-              staged AGENT.md.
+              Run <code>graphed skills sync</code>, then ask for{" "}
+              <code>/graphed:seo</code>, <code>/graphed:google-ads</code>, or{" "}
+              <code>/graphed:outbound</code> and follow that skill.
             </CardContent>
           </Card>
         </>

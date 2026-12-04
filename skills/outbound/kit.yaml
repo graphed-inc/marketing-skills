@@ -24,7 +24,7 @@ requires:
 
 secrets:
   - name: INSTANTLY_API_KEY
-    description: Instantly API v2 key (Settings → Integrations → API). The only credential this plugin needs.
+    description: Instantly API v2 key (Settings → Integrations → API). The only credential this skill needs.
     required: false
 
 # Drafting uses the Graphed tools proxy. GRAPHED_TOKEN and GRAPHED_TOOLS_URL

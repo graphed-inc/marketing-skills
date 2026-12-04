@@ -1,6 +1,6 @@
 ---
 name: ai-story-shorts
-description: Turn a true story, a legend, or a "crazy facts about…" topic into a 30–60 second vertical animated short in a hand-inked cartoon style. Research and fact-check the story, write a fast narrated script, design an original cast, then make one GPT Image 2.5 still per shot, animate each still with Seedance 2.5, and edit it with a narrator voice, word-timed yellow captions, whip transitions, a music bed, and a few sound effects. Every vendor call goes through Graphed Tools. Use when the user asks for a cartoon story short, a faceless story video, an animated history or "crazy facts" short, a video in this hand-inked cel style, or invokes /graphed:ai-story-shorts.
+description: "When the user wants a short animated story video, or asks to turn a true story, a legend or a 'crazy facts about…' topic into a 30–60 second vertical cartoon: faceless story shorts, animated history, this hand-inked cel style. Fact-checks the story, writes a fast narrated script, designs an original cast, makes one GPT Image 2.5 still per shot, animates each with Seedance 2.5, and edits it with a narrator voice, word-timed captions, whip transitions, music and a few sound effects. Every vendor call goes through Graphed Tools. For talking-head ads, see ugc-video. Also /graphed:ai-story-shorts."
 argument-hint: "<story, person or topic> [length] [reference video]"
 ---
 

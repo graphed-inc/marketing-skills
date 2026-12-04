@@ -149,9 +149,8 @@ Do not apply against a live Ads account just to try the kit.
 
 ## Scaffold 0.1.0
 
-This kit needs scaffold `>=0.2.0`. `graphed plugins add` stops on a `0.1.0`
-stamp. `--force` only stages this kit. Upgrade the project first, then set
-`scaffold.version` in `graphed.yaml` to `0.2.0`.
+This kit needs scaffold `>=0.2.0`. A project stamped `0.1.0` needs an
+upgrade first. Then set `scaffold.version` in `graphed.yaml` to `0.2.0`.
 
 - `packages/core`: `kysely` `^0.29.9`, `zod` `^4.6.7`.
 - `packages/dashboard`: `next` `^16.4.6`. If `postcss` is a direct
@@ -283,9 +282,8 @@ stamp. `--force` only stages this kit. Upgrade the project first, then set
    { key: "google-ads", label: "Google Ads", href: "/google-ads", group: "Channels", enabled: true },
    ```
 
-10. **Wire the manifest.** If `graphed plugins add google-ads --apply-manifest`
-    was used, the `google-ads-daily` job is already in `graphed.yaml` —
-    verify it. Otherwise merge the kit's `manifest.yaml` by hand. Keep
+10. **Wire the manifest.** Merge this skill's `manifest.yaml` into
+    `graphed.yaml`. Keep
     `retries: 0`. When the service-account JSON is available, add
     `GOOGLE_ADS_SA_KEY_JSON` to the **job** `env` list. Secrets are
     injected only for names in that list. Do not add the key to the
@@ -325,8 +323,7 @@ stamp. `--force` only stages this kit. Upgrade the project first, then set
     - Review the list with the user, then `--apply` only if they confirm
       (`writes.enabled: false` is validateOnly)
 
-    Full playbook: `.graphed/plugins/google-ads/AGENT.md` (or the kit
-    `AGENT.md` if you still have it).
+    Full playbook: this skill's `AGENT.md`.
     ```
 
 ## Verify (do all of this, locally, before deploying)

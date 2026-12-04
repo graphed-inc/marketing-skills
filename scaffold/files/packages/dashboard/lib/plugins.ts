@@ -1,7 +1,7 @@
 // Plugin nav registry — the dashboard's extension point.
 //
-// When you add a capability plugin (`graphed plugins add <name>`), its
-// dashboard pages live under app/<route>/ and get one entry appended here.
+// When a skill adds a dashboard page, it lives under app/<route>/ and gets
+// one entry appended here.
 // Disabled entries stay in the codebase but are hidden from nav.
 
 export interface PluginNavEntry {
@@ -13,7 +13,7 @@ export interface PluginNavEntry {
 }
 
 export const pluginNavEntries: PluginNavEntry[] = [
-  // Example (added by the `seo` plugin):
+  // Example (added by the `seo` skill):
   // {
   //   key: "seo",
   //   label: "SEO",

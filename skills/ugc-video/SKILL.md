@@ -1,6 +1,6 @@
 ---
 name: ugc-video
-description: Turn a script into a finished UGC talking-head video ad (vertical 1080x1920 MP4, no captions). The bundled avatar's cloned voice reads the script (fal MiniMax TTS via the Graphed CLI), Seedance 2.5 renders her talking to that MP3 (kie via the Graphed CLI, 480p), then local whisper checks every word against the script and local ffmpeg fixes mistakes without a re-render — wrong words are spliced in from the MP3, stutters are cut out as jump cuts — and upscales with a no-AI resize + grain. About $4.80 of Graphed credits per 30 seconds. Use when the user gives a script and asks for a UGC video, a talking-head ad, an avatar video, or a testimonial-style clip, or runs /ugc-video.
+description: "When the user gives a script and wants a UGC video, a talking-head ad, an avatar video or a testimonial-style clip: render a finished vertical 1080x1920 MP4 (no captions). The bundled avatar's cloned voice reads the script (fal MiniMax TTS), Seedance 2.5 renders her speaking it (kie, 480p), local whisper checks every word, and ffmpeg fixes mistakes without a re-render, then upscales with a no-AI resize + grain. About $4.80 of Graphed credits per 30 seconds. For many videos at once, see ugc-studio. Also /ugc-video."
 argument-hint: "<script text or .txt> [--avatar <name>] [--caps Brand1,Brand2]"
 ---
 

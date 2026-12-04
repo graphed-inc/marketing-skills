@@ -1,4 +1,4 @@
-# Fragment merged into graphed.yaml by `graphed plugins add outbound --apply-manifest`.
+# Fragment the cold-email skill merges into graphed.yaml.
 #
 # No vendor model key. GRAPHED_TOKEN and GRAPHED_TOOLS_URL are injected by
 # the runtime. Replies are drafted on `{GRAPHED_TOOLS_URL}/openrouter/v1/chat/completions`.

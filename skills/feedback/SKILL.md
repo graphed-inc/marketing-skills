@@ -1,6 +1,6 @@
 ---
 name: feedback
-description: "Report a Graphed platform problem. Use when a Graphed command, the platform, or the docs fail or a capability is missing, and the user should open a ticket with `graphed tickets open`."
+description: "When a Graphed command, the platform or the docs fail, or a capability the user needs is missing: report the problem and ask the user to open a ticket with `graphed tickets open`."
 ---
 
 # Feedback

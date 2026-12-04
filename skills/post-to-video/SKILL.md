@@ -1,6 +1,6 @@
 ---
 name: post-to-video
-description: "Turn an X or LinkedIn post into an editable Tesseract motion-graphic video, 1080x1350 MP4, timed to a music beat grid. The visual concept comes from mining a shell-generated random string for hidden patterns (never shown on screen). Use when the user pastes a post and asks for a motion graphic or video for it, or /graphed:post-to-video."
+description: "When the user pastes an X or LinkedIn post and wants a motion graphic or a video for it: an editable Tesseract motion-graphic video, 1080x1350 MP4, timed to a music beat grid. The visual concept comes from mining a shell-generated random string for hidden patterns (never shown on screen). For motion graphics from scratch, see tesseract-motion. Also /graphed:post-to-video."
 argument-hint: "<post text> [design reference url/screenshot] [screenshot of real data]"
 ---
 

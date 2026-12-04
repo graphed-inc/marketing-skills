@@ -5,62 +5,29 @@
       "name": "base",
       "version": "0.2.0",
       "path": "scaffold",
-      "description": "Minimal marketing-software spine: Postgres + cron job + Next.js dashboard with plugin slots"
+      "description": "Minimal marketing-software spine: Postgres + cron job + Next.js dashboard"
     }
   ],
-  "plugins": [
+  "plugins": [],
+  "skills": [
     {
       "name": "seo",
       "version": "0.4.0",
-      "kind": "channel",
-      "path": "plugins/seo",
-      "summary": "SEO agent: keyword queue, AI article drafts, CMS publishing, published-article refresh, dashboard overview",
-      "keywords": [
-        "seo",
-        "content",
-        "blog",
-        "articles",
-        "ghost",
-        "wordpress",
-        "strapi",
-        "organic"
-      ]
+      "path": "skills/seo",
+      "summary": "SEO agent: keyword queue, AI article drafts, CMS publishing, published-article refresh, dashboard overview"
     },
     {
       "name": "google-ads",
       "version": "0.2.0",
-      "kind": "channel",
-      "path": "plugins/google-ads",
-      "summary": "Google Ads agent: daily Testing → Winners loop, locked Mastra tools, KPI + sessions dashboard",
-      "keywords": [
-        "google ads",
-        "ads",
-        "search",
-        "ppc",
-        "mastra",
-        "testing",
-        "winners",
-        "dataforseo",
-        "keywords"
-      ]
+      "path": "skills/google-ads",
+      "summary": "Google Ads agent: daily Testing → Winners loop, locked Mastra tools, KPI + sessions dashboard"
     },
     {
       "name": "outbound",
       "version": "0.2.0",
-      "kind": "channel",
-      "path": "plugins/outbound",
-      "summary": "Cold outbound agent: Instantly campaigns, one playbook document each, draft or auto-send replies",
-      "keywords": [
-        "outbound",
-        "cold email",
-        "cold outbound",
-        "instantly",
-        "replies",
-        "playbook"
-      ]
-    }
-  ],
-  "skills": [
+      "path": "skills/outbound",
+      "summary": "Cold outbound agent: Instantly campaigns, one playbook document each, draft or auto-send replies"
+    },
     {
       "name": "analytics-dashboard",
       "version": "0.6.3",

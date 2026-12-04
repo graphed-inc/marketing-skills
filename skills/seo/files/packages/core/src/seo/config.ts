@@ -10,7 +10,7 @@ export interface SeoConfig {
   client: ClientConfig;
 }
 
-// The SEO plugin's env slice. Validated when the job runs — never at import
+// The SEO skill's env slice. Validated when the job runs — never at import
 // time, so the dashboard boots fine without these set. Drafting and research
 // authenticate with GRAPHED_TOKEN (injected), not a vendor API key.
 const seoEnvSchema = z.object({

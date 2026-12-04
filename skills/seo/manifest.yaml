@@ -1,4 +1,4 @@
-# Fragment merged into graphed.yaml by `graphed plugins add seo --apply-manifest`.
+# Fragment the SEO skill merges into graphed.yaml.
 #
 # No vendor API keys. GRAPHED_TOKEN / GRAPHED_WAREHOUSE_URL / GRAPHED_TOOLS_URL
 # are injected by the runtime. Article drafting uses Graphed Tools OpenRouter,

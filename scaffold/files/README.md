@@ -30,13 +30,12 @@ into every service/job. Follow progress with `graphed logs --follow`.
 ## Add capabilities
 
 ```bash
-graphed plugins list                 # browse the registry
-graphed plugins add seo              # stage a kit into .graphed/plugins/seo
+graphed skills sync                  # install the registry skills
 ```
 
-`plugins add` does not modify your code — it stages an integration kit
-(reference source + `AGENT.md` runbook) that your coding agent follows to
-wire the capability into this repo. See `graphed docs plugins`.
+Ask for a skill by its slash command, for example `/graphed:seo`,
+`/graphed:google-ads`, or `/graphed:outbound`. The skill's `AGENT.md` is the
+runbook and `files/` is the reference source.
 
 ## Layout
 
@@ -52,7 +51,7 @@ packages/
   jobs/                     # @app/jobs — cron entrypoints, one thin file per job
   dashboard/                # @app/dashboard — Next.js App Router
     app/                    # routes; one folder per capability
-    lib/plugins.ts          # nav registry — plugins add one entry here
+    lib/plugins.ts          # nav registry — a skill adds one entry here
 ```
 
 Domain logic lives in `packages/core` so jobs and dashboard API routes call

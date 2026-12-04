@@ -1,6 +1,6 @@
 ---
 name: analytics-dashboard
-description: "Build an analytics dashboard from the data in your warehouse. Use when the user wants analytics, KPIs, or charts: copy the chart templates, add a date range the user can change, and query with @graphed-inc/sdk."
+description: "When the user wants analytics, KPIs, charts or a dashboard from their own data, or asks to see their marketing numbers in one place: copy the chart templates, add a date range the user can change, and query the Graphed warehouse with @graphed-inc/sdk."
 ---
 
 # Analytics Dashboard

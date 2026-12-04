@@ -1,6 +1,6 @@
 ---
 name: ad-spy
-description: "Deploy a hosted Ad Spy app on Graphed: track competitors' ads on the Meta, Google and LinkedIn ad libraries every day, store every image and video in project storage, and have Gemini 2.5 Flash watch, transcribe and tag each creative into Postgres. Its home page is a positioning-gaps heat map: the user's business URL → what buyers say on Reddit, YouTube, LinkedIn, Threads and review sites → a persona × pain/outcome matrix → where customers are loud and competitor ads are silent, with ad concepts for each open cell. By default ask for the user's website and 2-4 competitors and set both up from the terminal. Use when the user wants an ad spy / Foreplay-style ad library, competitor ad tracking, ad creative research, positioning or messaging gaps, or invokes /graphed:ad-spy."
+description: "When the user wants to track competitors' ads, or asks what ads a rival is running, which hooks and angles they test, or where their own messaging has gaps: a Foreplay-style ad spy, competitor ad research, an ad swipe file, positioning gaps. Deploys a hosted Ad Spy app on Graphed that pulls Meta, Google and LinkedIn ads every day, has Gemini watch, transcribe and tag each creative, and maps what buyers say on Reddit, YouTube, LinkedIn and review sites against what competitor ads say, with ad ideas for each open gap. By default ask for the user's website and 2-4 competitors and set both up from the terminal. To make the ads, see static-ads or ugc-studio. Also /graphed:ad-spy."
 argument-hint: "[your website] [competitor, competitor, …]"
 ---
 

@@ -1,6 +1,6 @@
 import type { ColumnType, Generated, RawBuilder } from "kysely";
 
-// Row types for the SEO plugin's tables (migration: src/migrations/0000_seo.ts).
+// Row types for the SEO skill's tables (migration: src/migrations/0000_seo.ts).
 // AGENT.md step: register them in packages/core/src/db/types.ts —
 //   import type { SeoArticleAuditsTable, SeoArticlesTable, SeoKeywordsTable, SeoPlaybooksTable } from "../seo/tables";
 //   ...and add `seo_keywords` / `seo_articles` / `seo_playbooks` / `seo_article_audits`

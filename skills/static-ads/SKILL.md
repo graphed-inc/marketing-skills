@@ -1,6 +1,6 @@
 ---
 name: static-ads
-description: Make on-brand static Meta ads for any company. Pull the brand's Ad Library ads and website style through the Graphed CLI, write a short ad style guide, come up with 5 static ad ideas aimed at gaps in their current ads, and generate them with GPT Image 2 (kie) through Graphed Tools. Use when the user pastes a brand URL or Ad Library link and asks for static ads, ad ideas, a brand or ad style guide, or to make ads with GPT Image.
+description: "When the user wants static image ads, or pastes a brand URL or Ad Library link and asks for ad ideas, a brand or ad style guide, or ads made with GPT Image: pull the brand's current Meta ads and website style through the Graphed CLI, write a short ad style guide, come up with 5 static ads aimed at gaps in their current ads, and render them with GPT Image 2 (kie) through Graphed Tools. To track competitor ads, see ad-spy. For video ads, see ugc-video."
 argument-hint: "<brand url> [ad library url or page id]"
 ---
 
