@@ -1,8 +1,10 @@
 # Marketing Skills for AI Agents
 
+![Marketing Skills](marketing-skills-hero.jpg)
+
 Skills that let your coding agent do marketing work, not only give advice. Your agent researches keywords and competitors, tracks where ChatGPT and Google AI name you, makes static and UGC video ads, edits podcasts, builds lead lists with verified emails, and deploys the tools your team uses every day. Works with Claude Code, OpenAI Codex, Cursor, Windsurf, Gemini CLI, and any agent that supports the [Agent Skills spec](https://agentskills.io).
 
-Built by [Graphed](https://www.graphed.com/skills?ref=marketingskills). The skills run on [Graphed Tools](https://www.graphed.com/platform?ref=marketingskills): one account for DataForSEO, Apollo, MillionVerifier, Exa, Seedance, GPT Image, transcription and more, so your agent needs no vendor keys. Want marketing agents built and run for you? Graphed's forward-deployed engineers set them up with your team in 5 business days. [Book a call →](https://www.graphed.com?ref=marketingskills)
+Built by [Graphed](https://www.graphed.com/skills?ref=marketingskills). The skills run on [Graphed Tool Router](https://www.graphed.com/tools?ref=marketingskills): one account for DataForSEO, Apollo, MillionVerifier, Exa, Seedance, GPT Image, transcription and 2000+ more, so your agent needs no vendor keys. Want marketing agents built and run for you? Graphed's forward-deployed engineers set them up with your team in 5 business days. [Book&nbsp;a&nbsp;call&nbsp;→](https://www.graphed.com?ref=marketingskills)
 
 **Contributions welcome!** Have a skill to add or a fix for one? [Open a PR](#contributing).
 
@@ -18,15 +20,15 @@ Most skills in this repo go one step further than advice. They hold tested code 
 
 Every skill uses the same base: the `graphed` CLI and Graphed Tools. Your agent logs in once, and each skill can call data vendors, AI models, the warehouse and cloud hosting through it.
 
-```
-                         ┌───────────────────────────────────────────┐
-                         │         graphed CLI + Graphed Tools       │
-                         │  (data vendors, AI models, warehouse,     │
-                         │   hosting: used by every skill)           │
-                         └─────────────────────┬─────────────────────┘
-                                               │
-     ┌──────────────┬──────────────┬───────────┴───┬───────────────┬───────────────┐
-     ▼              ▼              ▼               ▼               ▼               ▼
+<pre align="center">
+                         ┌───────────────────────────────────────────┐                     
+                         │         graphed CLI + Graphed Tools       │                     
+                         │  (data vendors, AI models, warehouse,     │                     
+                         │   hosting: used by every skill)           │                     
+                         └─────────────────────┬─────────────────────┘                     
+                                               │                                           
+     ┌──────────────┬──────────────┬───────────┴───┬───────────────┬───────────────┐       
+     ▼              ▼              ▼               ▼               ▼               ▼       
 ┌──────────┐  ┌───────────┐  ┌────────────┐  ┌────────────┐  ┌────────────┐  ┌────────────┐
 │  SEO &   │  │   Ads &   │  │   Video    │  │ Outbound & │  │ Analytics  │  │  Agents    │
 │AI search │  │ creative  │  │            │  │   leads    │  │            │  │            │
@@ -41,15 +43,15 @@ Every skill uses the same base: the `graphed` CLI and Graphed Tools. Your agent 
 │          │  │           │  │ video      │  │ linkedin-  │  │            │  │            │
 │          │  │           │  │            │  │ engagers   │  │            │  │            │
 └────┬─────┘  └─────┬─────┘  └─────┬──────┘  └─────┬──────┘  └─────┬──────┘  └─────┬──────┘
-     │              │              │               │               │               │
-     └──────────────┴──────┬───────┴───────────────┴───────────────┴───────────────┘
-                           │
-          Skills hand work to each other:
-            ad-spy → static-ads, ugc-studio
-            ai-seo-tool ↔ ai-search
-            tam-map → enrichment-tables → outbound
-            enrich-linkedin-engagers → post-engagers
-```
+     │              │              │               │               │               │       
+     └──────────────┴──────────────┴───────────┬───┴───────────────┴───────────────┘       
+                                               │                                           
+                          Skills hand work to each other:                                  
+                            ad-spy → static-ads, ugc-studio                                
+                            ai-seo-tool ↔ ai-search                                        
+                            tam-map → enrichment-tables → outbound                         
+                            enrich-linkedin-engagers → post-engagers                       
+</pre>
 
 Each skill's description names the related skill to use instead, so your agent picks the right one.
 
