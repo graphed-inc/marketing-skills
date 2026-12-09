@@ -42,7 +42,7 @@ Read `graphed docs agents` the first time you need it, then the topic you need.
   ScrapeCreators, Apify actors, fal, kie, Million Verifier, Modal, transcription, ...):
   `graphed tools catalog --query "<what>"` → `graphed tools catalog detail <id>` (read every
   input) → `graphed tools run <id> --wait --body '<json>' --out result.json`.
-  Any Apify actor is `apify:<owner~actor>`, any fal model `fal:<endpoint>`, any kie model `kie:<model>`.
+  Any Apify actor is `apify:<owner~actor>`, any fal model `fal:<endpoint>`, any kie model `kie:<model>`, any VidLab model `vidlab:<model>`.
 - **Warehouse** (synced marketing + business data): `graphed sources list`,
   `graphed warehouse schema <schema>`, `graphed --format json warehouse query -- '<SQL>'`.
 - **Cloud**: `graphed projects list`, `graphed services list --project <p>`,

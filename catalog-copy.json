@@ -141,5 +141,12 @@
     "detail": "Narrated cartoon shorts with captions, ready to post.",
     "summary": "Turns a true story or a person's crazy facts into a 30–60 second vertical cartoon short. Your agent checks the facts, writes the script, designs the characters, animates every shot and edits it with a narrator voice, captions and music.",
     "themes": ["Video", "Content"]
+  },
+  "ai-ad-studio": {
+    "title": "AI ad studio",
+    "outcome": "Make static ads I can edit",
+    "detail": "Product, background and every line of text on their own layers.",
+    "summary": "Deploys an ad maker for your team. Give it your product photos and one line about the ad, and your agent makes a finished static ad where the product, the background and every line of text are separate layers you can move and change, then export as a PNG. It can also split an ad you already have into layers.",
+    "themes": ["Ads", "Creative"]
   }
 }

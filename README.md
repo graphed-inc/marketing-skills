@@ -37,8 +37,8 @@ Every skill uses the same base: the `graphed` CLI and Graphed Tools. Your agent 
 │ai-seo-   │  │ad-spy     │  │ugc-studio  │  │tam-map     │  │ dashboard  │  │ marketing- │
 │ tool     │  │static-ads │  │ai-video-   │  │enrichment- │  │            │  │ agent      │
 │ai-search │  │           │  │ editor     │  │ tables     │  │            │  │            │
-│          │  │           │  │ai-story-   │  │post-       │  │            │  │            │
-│          │  │           │  │ shorts     │  │ engagers   │  │            │  │            │
+│          │  │ai-ad-     │  │ai-story-   │  │post-       │  │            │  │            │
+│          │  │ studio    │  │ shorts     │  │ engagers   │  │            │  │            │
 │          │  │           │  │post-to-    │  │enrich-     │  │            │  │            │
 │          │  │           │  │ video      │  │ linkedin-  │  │            │  │            │
 │          │  │           │  │            │  │ engagers   │  │            │  │            │
@@ -47,7 +47,7 @@ Every skill uses the same base: the `graphed` CLI and Graphed Tools. Your agent 
      └──────────────┴──────────────┴───────────┬───┴───────────────┴───────────────┘       
                                                │                                           
                           Skills hand work to each other:                                  
-                            ad-spy → static-ads, ugc-studio                                
+                            ad-spy → static-ads, ai-ad-studio, ugc-studio                  
                             ai-seo-tool ↔ ai-search                                        
                             tam-map → enrichment-tables → outbound                         
                             enrich-linkedin-engagers → post-engagers                       
@@ -152,6 +152,10 @@ Each skill's description names the related skill to use instead, so your agent p
 <td width="33%" valign="top">
 <a href="skills/ai-story-shorts/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/ai-story-shorts/thumbnails/dark.webp"><img src="skills/ai-story-shorts/thumbnails/light.webp" alt="AI story shorts" width="100%"></picture></a>
 <p><a href="skills/ai-story-shorts/SKILL.md"><b>AI story shorts</b></a><br>Turns a true story or a person's crazy facts into a 30–60 second vertical cartoon short. Your agent checks the facts, writes the script, designs the characters, animates every shot and edits it with a narrator voice, captions and music.</p>
+</td>
+<td width="33%" valign="top">
+<a href="skills/ai-ad-studio/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/ai-ad-studio/thumbnails/dark.webp"><img src="skills/ai-ad-studio/thumbnails/light.webp" alt="AI ad studio" width="100%"></picture></a>
+<p><a href="skills/ai-ad-studio/SKILL.md"><b>AI ad studio</b></a><br>Deploys an ad maker for your team. Give it your product photos and one line about the ad, and your agent makes a finished static ad where the product, the background and every line of text are separate layers you can move and change, then export as a PNG. It can also split an ad you already have into layers.</p>
 </td>
 </tr>
 </table>
@@ -271,6 +275,9 @@ After you install them, ask your agent for the marketing job in normal words:
 "Make 5 static Meta ads for acme.com"
 → Uses static-ads
 
+"Make a Christmas ad for this product that I can edit layer by layer"
+→ Uses ai-ad-studio
+
 "Turn this script into a talking-head video ad"
 → Uses ugc-video
 
@@ -300,6 +307,7 @@ You can also call a skill directly. The name depends on how you installed it:
 - `google-ads` - Daily Google Ads review: budgets, winners, wasted search terms
 - `ad-spy` - Competitor ad library and positioning gaps
 - `static-ads` - On-brand static Meta ads aimed at gaps in current ads
+- `ai-ad-studio` - Static ads with the product, background and every line of text as editable layers
 
 ### Video
 - `ugc-video` - One script to one talking-head video ad
