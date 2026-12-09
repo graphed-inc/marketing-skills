@@ -59,28 +59,102 @@ Each skill's description names the related skill to use instead, so your agent p
 
 <!-- catalog:start -->
 
-| Skill | What your agent can do | Instructions |
-| --- | --- | --- |
-| [SEO](skills/seo/SKILL.md) | Researches keywords and drafts articles. When you connect Ghost, WordPress, or Strapi, it can publish them, and it can refresh posts that are already live. | [Instructions](skills/seo/SKILL.md) |
-| [Google Ads](skills/google-ads/SKILL.md) | Reviews the Google Ads account every day and lines up budget moves, winning keywords, and search terms to stop paying for. Nothing in the account changes until you turn that on. | [Instructions](skills/google-ads/SKILL.md) |
-| [Cold email](skills/outbound/SKILL.md) | Connects to Instantly, keeps a playbook for each campaign, and drafts replies or sends them for you. | [Instructions](skills/outbound/SKILL.md) |
-| [Analytics Dashboard](skills/analytics-dashboard/SKILL.md) | Build an analytics dashboard from the data in your warehouse. | [Instructions](skills/analytics-dashboard/SKILL.md) |
-| [Feedback](skills/feedback/SKILL.md) | Asks you to open a Graphed ticket when the product or the docs are wrong or missing. | [Instructions](skills/feedback/SKILL.md) |
-| [Post to video](skills/post-to-video/SKILL.md) | Turns one X or LinkedIn post into a short motion-graphic video, timed to a music beat. | [Instructions](skills/post-to-video/SKILL.md) |
-| [Tesseract motion](skills/tesseract-motion/SKILL.md) | Builds an editable motion graphic in Tesseract: type, diagrams, lower thirds, and overlays on footage. | [Instructions](skills/tesseract-motion/SKILL.md) |
-| [LinkedIn engagers](skills/enrich-linkedin-engagers/SKILL.md) | Pulls people who engaged with a LinkedIn profile or post, finds their emails, and verifies which ones can be delivered. | [Instructions](skills/enrich-linkedin-engagers/SKILL.md) |
-| [Post engagers](skills/post-engagers/SKILL.md) | Deploys a LinkedIn lead tool for your team. Paste a post, or track a profile every day, and get everyone who reacted or commented, with their profile and a verified work email. | [Instructions](skills/post-engagers/SKILL.md) |
-| [Enrichment tables](skills/enrichment-tables/SKILL.md) | Deploys a spreadsheet for lead lists. Each column finds something for every row: people, work emails, phone numbers, company data, or AI research, and you export the result as CSV. | [Instructions](skills/enrichment-tables/SKILL.md) |
-| [Static ads](skills/static-ads/SKILL.md) | Reads a brand's current ads and website, then generates static Meta ads aimed at the angles those ads miss. | [Instructions](skills/static-ads/SKILL.md) |
-| [UGC video](skills/ugc-video/SKILL.md) | Turns a script into a finished vertical talking-head video ad. A cloned voice reads the script, the avatar is rendered speaking it, and missed words are fixed on your machine. | [Instructions](skills/ugc-video/SKILL.md) |
-| [UGC studio](skills/ugc-studio/SKILL.md) | Deploys a video studio for your team. Write scripts from your website, pick avatars, and render a grid of talking-head ads in parallel, each checked word by word against the script. | [Instructions](skills/ugc-studio/SKILL.md) |
-| [Ad spy](skills/ad-spy/SKILL.md) | Deploys a competitor ad library that pulls Meta, Google and LinkedIn ads every day, plus a heat map of what your buyers say that no competitor ad says yet, with ad ideas for each gap. | [Instructions](skills/ad-spy/SKILL.md) |
-| [AI video editor](skills/ai-video-editor/SKILL.md) | Deploys a video review and editing app for your team. Upload your cameras and mics, and your agent cuts the episode, renders it in minutes, and applies the notes you leave on the video. | [Instructions](skills/ai-video-editor/SKILL.md) |
-| [AI SEO tool](skills/ai-seo-tool/SKILL.md) | Deploys an SEO app for your team and your agent. Research keywords, backlinks and competitors, find the keywords and links they have that you don't, track rankings every day, and see where AI answers mention you. | [Instructions](skills/ai-seo-tool/SKILL.md) |
-| [AI marketing agent](skills/ai-marketing-agent/SKILL.md) | Deploys an AI teammate into your Slack. Mention it or send it a message and it pulls your numbers, researches, and makes files with your Graphed data and tools, then answers in the thread with tables, charts and next-step buttons. It remembers your company and shows what each task cost. | [Instructions](skills/ai-marketing-agent/SKILL.md) |
-| [AI search](skills/ai-search/SKILL.md) | Deploys an AI search tracker for your team and your agent. See how often ChatGPT, Google AI, Gemini, Copilot, Perplexity and Claude name you or a competitor for the questions your buyers ask, which pages they cite, and how many visits AI sends you. | [Instructions](skills/ai-search/SKILL.md) |
-| [TAM map](skills/tam-map/SKILL.md) | Deploys a market map for your team. It builds your full list of target companies from your website, scores how well each one fits, watches for buying signals like funding, hiring and news, and writes today's list of accounts to contact with a first email. | [Instructions](skills/tam-map/SKILL.md) |
-| [AI story shorts](skills/ai-story-shorts/SKILL.md) | Turns a true story or a person's crazy facts into a 30–60 second vertical cartoon short. Your agent checks the facts, writes the script, designs the characters, animates every shot and edits it with a narrator voice, captions and music. | [Instructions](skills/ai-story-shorts/SKILL.md) |
+<table>
+<tr>
+<td width="33%" valign="top">
+<a href="skills/seo/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/seo/thumbnails/dark.webp"><img src="skills/seo/thumbnails/light.webp" alt="SEO" width="100%"></picture></a>
+<p><a href="skills/seo/SKILL.md"><b>SEO</b></a><br>Researches keywords and drafts articles. When you connect Ghost, WordPress, or Strapi, it can publish them, and it can refresh posts that are already live.</p>
+</td>
+<td width="33%" valign="top">
+<a href="skills/google-ads/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/google-ads/thumbnails/dark.webp"><img src="skills/google-ads/thumbnails/light.webp" alt="Google Ads" width="100%"></picture></a>
+<p><a href="skills/google-ads/SKILL.md"><b>Google Ads</b></a><br>Reviews the Google Ads account every day and lines up budget moves, winning keywords, and search terms to stop paying for. Nothing in the account changes until you turn that on.</p>
+</td>
+<td width="33%" valign="top">
+<a href="skills/outbound/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/outbound/thumbnails/dark.webp"><img src="skills/outbound/thumbnails/light.webp" alt="Cold email" width="100%"></picture></a>
+<p><a href="skills/outbound/SKILL.md"><b>Cold email</b></a><br>Connects to Instantly, keeps a playbook for each campaign, and drafts replies or sends them for you.</p>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="skills/analytics-dashboard/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/analytics-dashboard/thumbnails/dark.webp"><img src="skills/analytics-dashboard/thumbnails/light.webp" alt="Analytics Dashboard" width="100%"></picture></a>
+<p><a href="skills/analytics-dashboard/SKILL.md"><b>Analytics Dashboard</b></a><br>Build an analytics dashboard from the data in your warehouse.</p>
+</td>
+<td width="33%" valign="top">
+<a href="skills/feedback/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/feedback/thumbnails/dark.webp"><img src="skills/feedback/thumbnails/light.webp" alt="Feedback" width="100%"></picture></a>
+<p><a href="skills/feedback/SKILL.md"><b>Feedback</b></a><br>Asks you to open a Graphed ticket when the product or the docs are wrong or missing.</p>
+</td>
+<td width="33%" valign="top">
+<a href="skills/post-to-video/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/post-to-video/thumbnails/dark.webp"><img src="skills/post-to-video/thumbnails/light.webp" alt="Post to video" width="100%"></picture></a>
+<p><a href="skills/post-to-video/SKILL.md"><b>Post to video</b></a><br>Turns one X or LinkedIn post into a short motion-graphic video, timed to a music beat.</p>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="skills/tesseract-motion/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/tesseract-motion/thumbnails/dark.webp"><img src="skills/tesseract-motion/thumbnails/light.webp" alt="Tesseract motion" width="100%"></picture></a>
+<p><a href="skills/tesseract-motion/SKILL.md"><b>Tesseract motion</b></a><br>Builds an editable motion graphic in Tesseract: type, diagrams, lower thirds, and overlays on footage.</p>
+</td>
+<td width="33%" valign="top">
+<a href="skills/enrich-linkedin-engagers/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/enrich-linkedin-engagers/thumbnails/dark.webp"><img src="skills/enrich-linkedin-engagers/thumbnails/light.webp" alt="LinkedIn engagers" width="100%"></picture></a>
+<p><a href="skills/enrich-linkedin-engagers/SKILL.md"><b>LinkedIn engagers</b></a><br>Pulls people who engaged with a LinkedIn profile or post, finds their emails, and verifies which ones can be delivered.</p>
+</td>
+<td width="33%" valign="top">
+<a href="skills/post-engagers/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/post-engagers/thumbnails/dark.webp"><img src="skills/post-engagers/thumbnails/light.webp" alt="Post engagers" width="100%"></picture></a>
+<p><a href="skills/post-engagers/SKILL.md"><b>Post engagers</b></a><br>Deploys a LinkedIn lead tool for your team. Paste a post, or track a profile every day, and get everyone who reacted or commented, with their profile and a verified work email.</p>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="skills/enrichment-tables/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/enrichment-tables/thumbnails/dark.webp"><img src="skills/enrichment-tables/thumbnails/light.webp" alt="Enrichment tables" width="100%"></picture></a>
+<p><a href="skills/enrichment-tables/SKILL.md"><b>Enrichment tables</b></a><br>Deploys a spreadsheet for lead lists. Each column finds something for every row: people, work emails, phone numbers, company data, or AI research, and you export the result as CSV.</p>
+</td>
+<td width="33%" valign="top">
+<a href="skills/static-ads/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/static-ads/thumbnails/dark.webp"><img src="skills/static-ads/thumbnails/light.webp" alt="Static ads" width="100%"></picture></a>
+<p><a href="skills/static-ads/SKILL.md"><b>Static ads</b></a><br>Reads a brand's current ads and website, then generates static Meta ads aimed at the angles those ads miss.</p>
+</td>
+<td width="33%" valign="top">
+<a href="skills/ugc-video/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/ugc-video/thumbnails/dark.webp"><img src="skills/ugc-video/thumbnails/light.webp" alt="UGC video" width="100%"></picture></a>
+<p><a href="skills/ugc-video/SKILL.md"><b>UGC video</b></a><br>Turns a script into a finished vertical talking-head video ad. A cloned voice reads the script, the avatar is rendered speaking it, and missed words are fixed on your machine.</p>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="skills/ugc-studio/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/ugc-studio/thumbnails/dark.webp"><img src="skills/ugc-studio/thumbnails/light.webp" alt="UGC studio" width="100%"></picture></a>
+<p><a href="skills/ugc-studio/SKILL.md"><b>UGC studio</b></a><br>Deploys a video studio for your team. Write scripts from your website, pick avatars, and render a grid of talking-head ads in parallel, each checked word by word against the script.</p>
+</td>
+<td width="33%" valign="top">
+<a href="skills/ad-spy/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/ad-spy/thumbnails/dark.webp"><img src="skills/ad-spy/thumbnails/light.webp" alt="Ad spy" width="100%"></picture></a>
+<p><a href="skills/ad-spy/SKILL.md"><b>Ad spy</b></a><br>Deploys a competitor ad library that pulls Meta, Google and LinkedIn ads every day, plus a heat map of what your buyers say that no competitor ad says yet, with ad ideas for each gap.</p>
+</td>
+<td width="33%" valign="top">
+<a href="skills/ai-video-editor/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/ai-video-editor/thumbnails/dark.webp"><img src="skills/ai-video-editor/thumbnails/light.webp" alt="AI video editor" width="100%"></picture></a>
+<p><a href="skills/ai-video-editor/SKILL.md"><b>AI video editor</b></a><br>Deploys a video review and editing app for your team. Upload your cameras and mics, and your agent cuts the episode, renders it in minutes, and applies the notes you leave on the video.</p>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="skills/ai-seo-tool/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/ai-seo-tool/thumbnails/dark.webp"><img src="skills/ai-seo-tool/thumbnails/light.webp" alt="AI SEO tool" width="100%"></picture></a>
+<p><a href="skills/ai-seo-tool/SKILL.md"><b>AI SEO tool</b></a><br>Deploys an SEO app for your team and your agent. Research keywords, backlinks and competitors, find the keywords and links they have that you don't, track rankings every day, and see where AI answers mention you.</p>
+</td>
+<td width="33%" valign="top">
+<a href="skills/ai-marketing-agent/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/ai-marketing-agent/thumbnails/dark.webp"><img src="skills/ai-marketing-agent/thumbnails/light.webp" alt="AI marketing agent" width="100%"></picture></a>
+<p><a href="skills/ai-marketing-agent/SKILL.md"><b>AI marketing agent</b></a><br>Deploys an AI teammate into your Slack. Mention it or send it a message and it pulls your numbers, researches, and makes files with your Graphed data and tools, then answers in the thread with tables, charts and next-step buttons. It remembers your company and shows what each task cost.</p>
+</td>
+<td width="33%" valign="top">
+<a href="skills/ai-search/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/ai-search/thumbnails/dark.webp"><img src="skills/ai-search/thumbnails/light.webp" alt="AI search" width="100%"></picture></a>
+<p><a href="skills/ai-search/SKILL.md"><b>AI search</b></a><br>Deploys an AI search tracker for your team and your agent. See how often ChatGPT, Google AI, Gemini, Copilot, Perplexity and Claude name you or a competitor for the questions your buyers ask, which pages they cite, and how many visits AI sends you.</p>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="skills/tam-map/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/tam-map/thumbnails/dark.webp"><img src="skills/tam-map/thumbnails/light.webp" alt="TAM map" width="100%"></picture></a>
+<p><a href="skills/tam-map/SKILL.md"><b>TAM map</b></a><br>Deploys a market map for your team. It builds your full list of target companies from your website, scores how well each one fits, watches for buying signals like funding, hiring and news, and writes today's list of accounts to contact with a first email.</p>
+</td>
+<td width="33%" valign="top">
+<a href="skills/ai-story-shorts/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/ai-story-shorts/thumbnails/dark.webp"><img src="skills/ai-story-shorts/thumbnails/light.webp" alt="AI story shorts" width="100%"></picture></a>
+<p><a href="skills/ai-story-shorts/SKILL.md"><b>AI story shorts</b></a><br>Turns a true story or a person's crazy facts into a 30–60 second vertical cartoon short. Your agent checks the facts, writes the script, designs the characters, animates every shot and edits it with a narrator voice, captions and music.</p>
+</td>
+</tr>
+</table>
 
 <!-- catalog:end -->
 
