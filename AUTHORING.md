@@ -43,6 +43,7 @@ skills/
     kit.yaml             # secrets and jobs for a kit skill
     manifest.yaml        # graphed.yaml fragment for a kit skill
     files/               # reference source for a kit skill
+    thumbnails/          # light.webp + dark.webp, the skill's card on graphed.com/skills
 .claude-plugin/
   marketplace.json       # `/plugin marketplace add graphed-inc/marketing-skills`
   plugin.json            # plugin `marketing-skills`, skills from ./skills/
@@ -77,6 +78,35 @@ table from `index.json` and `catalog-copy.json` before committing.
 
 Skills need `SKILL.md`. A kit skill also keeps `AGENT.md`, `README.md`,
 `kit.yaml`, `manifest.yaml`, and `files/`.
+
+## Thumbnails
+
+Each skill shows on graphed.com/skills as a card with a picture of what it
+makes or the app it deploys. Declare one picture per color theme in the
+skill's `index.json` entry. Paths are relative to the skill folder:
+
+```json
+{
+  "name": "seo",
+  "path": "skills/seo",
+  "thumbnails": {
+    "light": "thumbnails/light.webp",
+    "dark": "thumbnails/dark.webp"
+  }
+}
+```
+
+- Both `light` and `dark`, or neither. A skill without thumbnails gets a
+  plain card with its icon.
+- 1200 x 750 (16:10), WebP or PNG, under 150 KB each. SVG works too.
+- Show the skill's app or result with demo data: no real customer names,
+  internal URLs, or account details.
+- The light picture sits on a white page, the dark one on a black page.
+- `node scripts/render-registry-catalog.mjs --check` checks the paths, sizes,
+  and dimensions.
+
+Match the other cards: the app in a window with an orange accent, large
+type that still reads at a third of the size.
 
 ## Authoring rules
 
