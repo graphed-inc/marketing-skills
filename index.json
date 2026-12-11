@@ -219,6 +219,16 @@
         "light": "thumbnails/light.webp",
         "dark": "thumbnails/dark.webp"
       }
+    },
+    {
+      "name": "ai-crm",
+      "version": "0.1.0",
+      "path": "skills/ai-crm",
+      "summary": "Deploy a hosted AI CRM that works in the background: it reads Gmail, Google Calendar and meeting notes (Granola, Fireflies, Fathom) through Graphed connections, keeps companies, people and deals up to date with the quote that proves each value (a person's edit locks the field, every run can be undone), ranks the possible work by value and does it inside a monthly budget (lead answers, follow-up drafts, meeting prep, outside signals; drafts only, it never sends), and writes a morning brief with the 3 things to do today. Pipeline board, Ask in plain words, import from the CRM in use today (dry run first), MCP + REST API with tokens, lead webhook",
+      "thumbnails": {
+        "light": "thumbnails/light.webp",
+        "dark": "thumbnails/dark.webp"
+      }
     }
   ]
 }

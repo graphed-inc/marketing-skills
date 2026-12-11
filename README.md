@@ -158,6 +158,12 @@ Each skill's description names the related skill to use instead, so your agent p
 <p><a href="skills/ai-ad-studio/SKILL.md"><b>AI ad studio</b></a><br>Deploys an ad maker for your team. Give it your product photos and one line about the ad, and your agent makes a finished static ad where the product, the background and every line of text are separate layers you can move and change, then export as a PNG. It can also split an ad you already have into layers.</p>
 </td>
 </tr>
+<tr>
+<td width="33%" valign="top">
+<a href="skills/ai-crm/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/ai-crm/thumbnails/dark.webp"><img src="skills/ai-crm/thumbnails/light.webp" alt="AI CRM" width="100%"></picture></a>
+<p><a href="skills/ai-crm/SKILL.md"><b>AI CRM</b></a><br>Deploys a CRM for your team that fills itself in. Connect your email, calendar and meeting notes, and your agent keeps every company, person and deal up to date, shows the email or call behind each value, writes follow-up drafts for you to send, and tells you each morning the 3 things to do today.</p>
+</td>
+</tr>
 </table>
 
 <!-- catalog:end -->
