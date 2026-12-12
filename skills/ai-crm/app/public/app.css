@@ -28,7 +28,7 @@ body::before { content: ""; position: fixed; inset: -10%; z-index: -2; backgroun
   radial-gradient(40% 50% at 4% 78%, rgba(72,108,170,.16), transparent 70%),
   radial-gradient(30% 34% at 24% 6%, rgba(255,205,150,.38), transparent 70%),
   linear-gradient(180deg, #f8f4ee, #efe8de); }
-body::after { content: ""; position: fixed; inset: 0; z-index: -1; opacity: .5; pointer-events: none; mix-blend-mode: multiply;
+body::after { content: ""; position: fixed; inset: 0; z-index: -1; opacity: .5; pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .04 0 0 0 0 .01 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--ember-ink); text-decoration: none; } a:hover { text-decoration: underline; }
@@ -39,7 +39,9 @@ a { color: var(--ember-ink); text-decoration: none; } a:hover { text-decoration:
 
 /* ---------- shell ---------- */
 #app { display: grid; grid-template-columns: 236px 1fr; height: 100vh; gap: 14px; padding: 14px; }
-.glass { background: var(--glass); border-radius: var(--r-l); box-shadow: var(--glass-shadow); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); position: relative; }
+.glass { background: var(--glass); border-radius: var(--r-l); box-shadow: var(--glass-shadow); position: relative; }
+/* Real blur only on the side rail; cards in the scrolling page skip it (it is redrawn on every scroll). */
+.rail.glass { backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); }
 /* the lit top edge of a glass slab */
 .glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.55), transparent 26%); mask: linear-gradient(#000, #000) content-box exclude, linear-gradient(#000, #000); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; padding: 1px; }
 .rail { display: flex; flex-direction: column; padding: 16px 12px 12px; min-height: 0; }
@@ -148,14 +150,16 @@ kbd { font: 500 10.5px/1 var(--mono); padding: 3px 5px; border-radius: 5px; back
 /* ---------- table ---------- */
 .sheet { overflow: hidden; padding: 0; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
-th { position: sticky; top: 0; text-align: left; font: 500 10.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 11px 14px; background: rgba(250,247,243,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line-2); z-index: 1; }
+th { position: sticky; top: 0; text-align: left; font: 500 10.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 11px 14px; background: rgb(250,247,243); border-bottom: 1px solid var(--line-2); z-index: 1; }
 td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; max-width: 320px; }
 tr.click { cursor: pointer; } tr.click:hover td { background: rgba(255,255,255,.66); }
 td.num, th.num { text-align: right; font-family: var(--mono); }
 
 /* ---------- drawer ---------- */
-.scrim { position: fixed; inset: 0; background: rgba(40,22,6,.22); backdrop-filter: blur(3px); z-index: 20; animation: fade .18s; } @keyframes fade { from { opacity: 0; } }
-.drawer { position: fixed; top: 12px; right: 12px; bottom: 12px; width: min(620px, calc(100vw - 24px)); z-index: 21; display: flex; flex-direction: column; border-radius: 22px; background: linear-gradient(180deg, rgba(255,255,255,.93), rgba(250,246,241,.9)); animation: slide .22s cubic-bezier(.2,.9,.3,1); }
+.scrim { position: fixed; inset: 0; background: rgba(40,22,6,.22); z-index: 20; animation: fade .12s; }
+.scrim.still, .drawer.still { animation: none; }
+.skel { display: inline-block; height: .9em; width: 80%; border-radius: 6px; background: linear-gradient(90deg, rgba(22,10,2,.06), rgba(22,10,2,.12), rgba(22,10,2,.06)); background-size: 200% 100%; animation: shimmer 1.1s linear infinite; } @keyframes shimmer { to { background-position: -200% 0; } } @keyframes fade { from { opacity: 0; } }
+.drawer { position: fixed; top: 12px; right: 12px; bottom: 12px; width: min(620px, calc(100vw - 24px)); z-index: 21; display: flex; flex-direction: column; border-radius: 22px; background: linear-gradient(180deg, rgba(255,255,255,.93), rgba(250,246,241,.9)); animation: slide .16s cubic-bezier(.2,.9,.3,1); }
 @keyframes slide { from { transform: translateX(30px); opacity: 0; } }
 .drawer .dh { padding: 18px 20px 12px; border-bottom: 1px solid var(--line); } .drawer .dh h2 { font: 800 21px/1.15 var(--display); font-stretch: 118%; letter-spacing: -.02em; margin: 0; }
 .drawer .db { flex: 1; overflow: auto; padding: 14px 20px 30px; scrollbar-width: thin; }

@@ -26,12 +26,11 @@ const actor = (ctx) => (ctx.token ? "agent" : "person");
 
 // ---------- reads used by several actions ----------
 async function status() {
-  const s = await db.settings();
-  const [c] = await db.all(`SELECT (SELECT COUNT(*) FROM companies WHERE status <> 'other')::int AS companies, (SELECT COUNT(*) FROM people WHERE NOT is_private)::int AS people, (SELECT COUNT(*) FROM deals WHERE status = 'open')::int AS open_deals,
+  const [s, [c], jobs, budget, outs, sample] = await Promise.all([db.settings(), db.all(`SELECT (SELECT COUNT(*) FROM companies WHERE status <> 'other')::int AS companies, (SELECT COUNT(*) FROM people WHERE NOT is_private)::int AS people, (SELECT COUNT(*) FROM deals WHERE status = 'open')::int AS open_deals,
     (SELECT COUNT(*) FROM activities WHERE kind IN ('email','meeting','transcript'))::int AS activities, (SELECT COUNT(*) FROM activities WHERE organized_at IS NULL AND company_id IS NOT NULL)::int AS unread,
-    (SELECT COUNT(*) FROM asks WHERE status = 'open')::int AS asks, (SELECT COUNT(*) FROM connections WHERE status = 'active')::int AS connections`);
-  const jobs = await db.all(`SELECT id, kind, status, note, error, created_at, started_at, finished_at FROM jobs ORDER BY id DESC LIMIT 6`);
-  return { company: s.company, setup: { ...s.setup, connected: c.connections > 0 }, schedule: !!s.schedule, counts: c, budget: await budgetState(), outcomes: await outcomes(), jobs, sample: await hasSample() };
+    (SELECT COUNT(*) FROM asks WHERE status = 'open')::int AS asks, (SELECT COUNT(*) FROM connections WHERE status = 'active')::int AS connections`),
+    db.all(`SELECT id, kind, status, note, error, created_at, started_at, finished_at FROM jobs ORDER BY id DESC LIMIT 6`), budgetState(), outcomes(), hasSample()]);
+  return { company: s.company, setup: { ...s.setup, connected: c.connections > 0 }, schedule: !!s.schedule, counts: c, budget, outcomes: outs, jobs, sample };
 }
 const DEAL_SQL = `SELECT d.id, d.name, d.status, d.amount, d.close_date, d.next_step, d.next_step_due, d.why, d.health, d.source, d.summary, d.last_activity_at, d.created_at, d.closed_at, d.stage_id, d.owner_id,
   st.name AS stage, st.win_rate, c.id AS company_id, c.name AS company, c.domain, m.name AS owner,

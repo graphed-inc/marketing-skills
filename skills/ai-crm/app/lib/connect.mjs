@@ -45,7 +45,7 @@ export async function start({ member_id, toolkit, kind, scheme, credentials, nam
   if (!k) throw fail(400, `This version cannot read ${toolkit} yet.`);
   const m = await db.byId("members", member_id);
   const r = await connections().start({ slug: toolkit, name: name || `AI CRM · ${m?.email || "team"} · ${toolkit}`, ...(scheme ? { scheme } : {}), ...(credentials ? { credentials } : {}) });
-  const row = { member_id, kind: k, toolkit, conn_id: r.connectionId, attempt_id: r.attemptId || null, auth_url: r.authorizationUrl || null, name: APPS[toolkit]?.label || toolkit, status: r.status === "active" ? "active" : "pending" };
+  const row = { member_id, kind: k, toolkit, conn_id: r.connectionId, attempt_id: r.attemptId || null, auth_url: r.authorizationUrl || null, name: APPS[toolkit]?.label || toolkit, status: r.status === "active" ? "active" : "pending", made_here: true };
   const had = await db.one(`SELECT id FROM connections WHERE conn_id = ?`, r.connectionId);
   const id = had ? (await db.update("connections", had.id, row), had.id) : await db.insert("connections", row);
   if (row.status === "active") await whoIs(id);
@@ -56,7 +56,7 @@ export async function adopt({ member_id, conn_id, kind }) {
   const c = await connections().get(conn_id);
   const k = kind || APPS[c.toolkit]?.kind || "crm";
   const had = await db.one(`SELECT id FROM connections WHERE conn_id = ?`, conn_id);
-  const row = { member_id, kind: k, toolkit: c.toolkit, conn_id, name: c.name || c.toolkit, status: low(c.status) === "active" ? "active" : "pending" };
+  const row = { member_id, kind: k, toolkit: c.toolkit, conn_id, name: c.name || c.toolkit, status: low(c.status) === "active" ? "active" : "pending", made_here: false };
   const id = had ? (await db.update("connections", had.id, row), had.id) : await db.insert("connections", row);
   if (row.status === "active") await whoIs(id);
   return db.byId("connections", id);
@@ -84,12 +84,22 @@ async function whoIs(id) {
 }
 export const list = () => db.all(`SELECT c.id, c.kind, c.toolkit, c.name, c.status, c.account_email, c.auth_url, c.last_sync, c.last_error, c.created_at, c.member_id, m.email AS member_email
   FROM connections c LEFT JOIN members m ON m.id = c.member_id ORDER BY c.id`);
+// Remove a connection from the CRM. What it already read stays. A sign-in this app started is also signed out
+// on Graphed; one borrowed from the account (made in the CLI or another app) stays there for its other users.
+// A connection saved before made_here existed counts as ours only if Graphed has it under this app's name.
 export async function remove(id, { revoke = true } = {}) {
   const c = await db.byId("connections", id);
-  if (!c) throw fail(404, "No such connection");
-  if (revoke && c.conn_id) await connections().disconnect(c.conn_id).catch(() => {});
+  if (!c) return { ok: true, gone: true }; // a second click, or another tab removed it first
+  // ours: true = made here, false = made elsewhere, null = could not be checked (Graphed did not answer).
+  let ours = c.made_here, note = "";
+  if (revoke && c.conn_id && ours == null) ours = await connections().get(c.conn_id).then((g) => /^AI CRM · /.test(g?.name || ""), () => null);
   await db.run(`DELETE FROM connections WHERE id = ?`, id);
-  return { ok: true };
+  if (revoke && c.conn_id && ours) {
+    try { await connections().disconnect(c.conn_id); }
+    catch (e) { note = `Removed here, but Graphed did not confirm the sign-out (${String(e.message).slice(0, 160)}). Check your Graphed account if it still shows there.`; }
+  } else if (revoke && c.conn_id && ours === null) note = "Removed here. Graphed did not answer, so it could not be checked whether this app made it, and it was not signed out there. Check your Graphed account if it still shows there.";
+  else if (c.conn_id) note = "Removed here. It stays on your Graphed account, because it was made outside this app.";
+  return { ok: true, signed_out: !!(revoke && c.conn_id && ours && !note), note };
 }
 // CRMs in the Graphed catalog, for the import page. Nothing here names a vendor: the list is whatever the catalog holds.
 export async function crmCatalog() {

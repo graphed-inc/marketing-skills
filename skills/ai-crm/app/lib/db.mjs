@@ -14,7 +14,10 @@ let impl;
 async function connect() {
   if (impl) return impl;
   if (process.env.DATABASE_URL) {
-    impl = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 10 });
+    // A new connection to the managed database can take 4-7 s; a query on an open one takes milliseconds.
+    // So connections stay open (no idle timeout, TCP keepalive) and the server keeps a few warm (keepWarm).
+    impl = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 10, idleTimeoutMillis: 0, keepAlive: true, keepAliveInitialDelayMillis: 10000 });
+    impl.on("error", (e) => console.error("database connection dropped:", e.message)); // an idle connection the server closed; the pool replaces it
     // Each new connection gets the app's timezone before its first query, so CURRENT_DATE is the local day.
     const ready = new WeakSet(), connect = impl.connect.bind(impl);
     const prepared = () => connect().then(async (c) => { if (!ready.has(c)) { try { await c.query(`SET TIME ZONE '${TIMEZONE}'`); ready.add(c); } catch (e) { c.release(e); throw e; } } return c; });
@@ -95,6 +98,8 @@ CREATE TABLE IF NOT EXISTS field_history (
   activity_id int, proof text, confidence double precision, run_id int, undone boolean NOT NULL DEFAULT false,
   at timestamptz NOT NULL DEFAULT now());
 ALTER TABLE field_history ADD COLUMN IF NOT EXISTS by_kind text;
+-- true = this app started the sign-in (Remove signs it out on Graphed); false = borrowed from the account (Remove only lets go).
+ALTER TABLE connections ADD COLUMN IF NOT EXISTS made_here boolean;
 CREATE INDEX IF NOT EXISTS field_history_rec ON field_history(tbl, rec_id, field, id DESC);
 CREATE INDEX IF NOT EXISTS field_history_run ON field_history(run_id);
 CREATE TABLE IF NOT EXISTS field_locks (
@@ -154,6 +159,18 @@ CREATE UNIQUE INDEX IF NOT EXISTS ledger_ref ON ledger(ref) WHERE ref IS NOT NUL
 CREATE TABLE IF NOT EXISTS audit_log (
   id serial PRIMARY KEY, actor text NOT NULL, action text NOT NULL, tbl text, rec_id int, detail jsonb NOT NULL DEFAULT '{}',
   at timestamptz NOT NULL DEFAULT now());
+-- Lookups the pages make on every click: the counts on each deal row, a record's tasks and drafts, the lists' order.
+CREATE INDEX IF NOT EXISTS signals_deal ON signals(deal_id, at DESC);
+CREATE INDEX IF NOT EXISTS tasks_deal ON tasks(deal_id) WHERE status = 'open';
+CREATE INDEX IF NOT EXISTS tasks_company ON tasks(company_id);
+CREATE INDEX IF NOT EXISTS drafts_deal ON drafts(deal_id);
+CREATE INDEX IF NOT EXISTS drafts_company ON drafts(company_id);
+CREATE INDEX IF NOT EXISTS drafts_work ON drafts(work_item_id);
+CREATE INDEX IF NOT EXISTS activities_person ON activities(person_id);
+CREATE INDEX IF NOT EXISTS deals_status ON deals(status, stage_id);
+CREATE INDEX IF NOT EXISTS companies_recent ON companies(last_activity_at DESC NULLS LAST);
+CREATE INDEX IF NOT EXISTS people_recent ON people(last_activity_at DESC NULLS LAST);
+CREATE INDEX IF NOT EXISTS asks_open ON asks(status);
 `;
 
 // Stage win rates are starting estimates. Win / loss learning replaces them with this company's own numbers.
@@ -266,6 +283,16 @@ export const DEFAULTS = {
   may_send: {}, // kinds of message the employee may send by itself (v1: drafts only)
   inbound_token: "",
 };
+// Open n connections now and touch them every 45 s, so a click never waits for a new connection.
+export async function keepWarm(n = 10) { // = the pool size: every connection the pages use stays open
+  const pool = await connect();
+  if (!process.env.DATABASE_URL) return;
+  // n short pings at once: each takes a free connection (opening one if the pool has fewer) and gives it back at
+  // once, so a page never waits behind this, even while a long job holds a connection.
+  const touch = () => Promise.all(Array.from({ length: n }, () => pool.query("SELECT pg_sleep(0.05)"))).catch((e) => console.error("keepWarm:", e.message));
+  await touch();
+  setInterval(touch, 45000).unref();
+}
 export async function settings() {
   const v = (await one(`SELECT value FROM settings WHERE key = 'main'`))?.value || {};
   return { ...DEFAULTS, ...v, company: { ...DEFAULTS.company, ...(v.company || {}) }, setup: { ...DEFAULTS.setup, ...(v.setup || {}) }, budget: { ...DEFAULTS.budget, ...(v.budget || {}) } };

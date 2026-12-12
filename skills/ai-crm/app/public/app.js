@@ -13,6 +13,23 @@ async function api(name, body) {
   if (!r.ok) throw new Error(j.error || `Request failed (${r.status})`);
   return j;
 }
+// Read cache. Each read call keeps its last answer, so a page or a record paints at once from what is known
+// and is then checked against the server. Two callers that want the same answer share one request.
+const RC = new Map(), INFLIGHT = new Map(), MISS = new Error("not cached");
+let GEN = 0; // goes up on every change (refresh): a read that started before it is read again, never used
+const ckey = (name, body) => `${name} ${JSON.stringify(body || {})}`;
+function get(name, body, maxAge = 0) {
+  const k = ckey(name, body), c = RC.get(k);
+  if (c && maxAge && Date.now() - c.at < maxAge) return Promise.resolve(c.v);
+  if (INFLIGHT.has(k)) return INFLIGHT.get(k);
+  const gen = GEN;
+  const p = api(name, body).then((v) => { if (gen !== GEN) return get(name, body); RC.set(k, { v, at: Date.now() }); return v; })
+    .finally(() => { if (INFLIGHT.get(k) === p) INFLIGHT.delete(k); });
+  INFLIGHT.set(k, p); return p;
+}
+// Only what is in the cache, no request. A miss rejects, so a page with nothing known waits for the server.
+const peek = (name, body) => (RC.has(ckey(name, body)) ? Promise.resolve(RC.get(ckey(name, body)).v) : Promise.reject(MISS));
+const fresh = (name, body) => get(name, body, 2500); // a request made in the last moments counts as current
 function toast(msg, err) { document.querySelectorAll(".toast").forEach((t) => t.remove()); const t = document.createElement("div"); t.className = `toast${err ? " err" : ""}`; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), err ? 6000 : 2600); }
 // In-page dialog. Browsers inside other apps block the built-in prompt and confirm boxes, so the app does not use them.
 function dialog({ title, text = "", input = false, ok = "OK" }) {
@@ -83,16 +100,29 @@ const railHtml = () => part(".rail");
 function shell() { $("#app").innerHTML = shellHtml(); S.rail = railHtml(); S.painted = null; }
 // In-place update of the side rail (counts, job state). The page and the search box are not touched.
 function rail() { const h = railHtml(); if (h !== S.rail) { $(".rail").innerHTML = h; S.rail = h; } }
-async function reboot() { S.boot = await (await fetch("/api/boot")).json(); }
+async function reboot() { const r = await fetch("/api/boot"); if (!r.ok) throw new Error(`Could not load (${r.status})`); S.boot = await r.json(); }
 async function go() {
   const [page, sub] = (location.hash.replace(/^#\//, "") || "brief").split("/");
   S.page = PAGES[page] ? page : "brief"; S.sub = sub || "";
   // The frame is built once. A page change swaps the title, the nav mark and the page, nothing else.
   if ($("#page")) { rail(); $("#ttl").innerHTML = part("#ttl"); $("#topx").innerHTML = ""; S.painted = null; } else shell();
-  const turn = (S.turn = (S.turn || 0) + 1);
-  const spin = setTimeout(() => { if (turn === S.turn) $("#page").innerHTML = `<div class="empty"><div class="spin" style="margin:auto"></div></div>`; }, 200);
-  try { await PAGES[S.page].load?.(); if (turn !== S.turn) return; clearTimeout(spin); paint(); $("#page").scrollTop = 0; $("#page").scrollLeft = 0; }
-  catch (e) { clearTimeout(spin); if (turn === S.turn) $("#page").innerHTML = `<div class="glass card empty">${esc(e.message)}</div>`; }
+  const turn = (S.turn = (S.turn || 0) + 1), pg = PAGES[S.page];
+  // 1) What is already known paints now (no request). 2) The server answer repaints only what changed.
+  let shown = false;
+  if (!pg.load) { paint(); shown = true; }
+  else try { await pg.load(peek); if (turn !== S.turn) return; paint(); shown = true; } catch {}
+  if (shown) { $("#page").scrollTop = 0; $("#page").scrollLeft = 0; }
+  if (!pg.load) return;
+  const spin = shown ? 0 : setTimeout(() => { if (turn === S.turn) $("#page").innerHTML = `<div class="empty"><div class="spin" style="margin:auto"></div></div>`; }, 120);
+  try { await pg.load(fresh); if (turn !== S.turn) return; clearTimeout(spin); const keep = scrolls(); paint(); if (shown) scrollBack(keep); else { $("#page").scrollTop = 0; $("#page").scrollLeft = 0; } }
+  catch (e) { clearTimeout(spin); if (turn !== S.turn) return; if (shown) toast(e.message, true); else $("#page").innerHTML = `<div class="glass card empty">${esc(e.message)}</div>`; }
+}
+// Each page's data is fetched once in the background after the first paint, so the first click on it is instant.
+function prefetch() {
+  const reads = [["pipeline"], ["get_plan"], ["spend"], ["list_runs", { limit: 80 }], ["settings"], ["list_connections"], ["last_import"],
+    ...["deals", "companies", "people"].map((type) => ["list_records", { type, filter: "", q: "" }])];
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
+  idle(() => reads.forEach(([n, b]) => get(n, b, 30000).catch(() => {})));
 }
 function paint() {
   const p = PAGES[S.page], html = p.html(), top = p.top?.() || "", key = `${S.page}/${S.sub}`;
@@ -105,7 +135,9 @@ const scrolls = () => [...document.querySelectorAll(SCROLLERS)].map((e) => [e.sc
 const scrollBack = (keep) => document.querySelectorAll(SCROLLERS).forEach((e, i) => { if (keep[i]) { e.scrollTop = keep[i][0]; e.scrollLeft = keep[i][1]; } });
 async function refresh() {
   const pg = `${S.page}/${S.sub}`;
-  await reboot(); await PAGES[S.page].load?.();
+  // Something changed: every cached answer is old (it still paints first), and reads already on the way are read again.
+  GEN++; INFLIGHT.clear(); for (const c of RC.values()) c.at = 0;
+  await Promise.all([reboot(), PAGES[S.page].load?.(get)]);
   if (pg !== `${S.page}/${S.sub}`) return; // the person went to another page while this loaded
   const keep = scrolls(); rail(); paint(); scrollBack(keep);
   if (S.open) await openRec(S.open.type, S.open.id, true);
@@ -172,7 +204,7 @@ async function watch(id, done) { for (let i = 0; i < 600; i++) { await new Promi
 
 // ---------- Pipeline ----------
 PAGES.pipeline = {
-  async load() { S.data.pipe = await api("pipeline"); },
+  async load(g = get) { S.data.pipe = await g("pipeline"); },
   top() { const p = S.data.pipe; return `<div class="lcd" title="Each open deal's amount × its stage's win rate${p.learned ? "" : " (starting estimates until it has learned from closed deals)"}">${money(p.weighted)} <small>weighted</small></div>`; },
   html() {
     const p = S.data.pipe, open = p.stages.filter((s) => s.kind === "open"), closed = p.stages.filter((s) => s.kind !== "open");
@@ -201,11 +233,12 @@ PAGES.pipeline = {
 // ---------- Records ----------
 const FILTERS = { deals: [["", "All"], ["open", "Open"], ["at_risk", "At risk"], ["won", "Won"], ["lost", "Lost"]], companies: [["", "All"], ["open", "In a deal"], ["customers", "Customers"], ["leads", "Leads"], ["other", "Not sales"]], people: [["", "All"], ["champions", "Champions"], ["deciders", "Decision makers"], ["gone", "Left"]] };
 PAGES.records = {
-  async load() { const type = ["deals", "companies", "people"].includes(S.sub) ? S.sub : "deals"; S.data.rtype = type; S.data.rows = await api("list_records", { type, filter: S.data.rfilter?.[type] || "", q: S.q }); },
+  async load(g = get) { const type = ["deals", "companies", "people"].includes(S.sub) ? S.sub : "deals"; const rows = await g("list_records", { type, filter: S.data.rfilter?.[type] || "", q: S.q }); S.data.rtype = type; S.data.rows = rows; },
   top() { return `<div class="tabs">${["deals", "companies", "people"].map((t) => `<button class="${S.data.rtype === t ? "on" : ""}" data-a="rtab" data-t="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>`; },
   html() {
     const t = S.data.rtype, rows = S.data.rows, f = S.data.rfilter?.[t] || "";
-    const head = `<div class="row wrap" style="margin-bottom:12px">${FILTERS[t].map(([k, l]) => `<button class="btn s ${f === k ? "dark" : ""}" data-a="rfilter" data-f="${k}">${l}</button>`).join("")}<span class="grow"></span><span class="muted">${rows.length} ${t}</span><a class="btn s" href="/api/export.csv?type=${t}">Export CSV</a></div>`;
+    const head = `<div class="row wrap" style="margin-bottom:12px">${FILTERS[t].map(([k, l]) => `<button class="btn s ${f === k ? "dark" : ""}" data-a="rfilter" data-f="${k}">${l}</button>`).join("")}<span class="grow"></span><span class="muted">${rows ? `${rows.length} ${t}` : ""}</span><a class="btn s" href="/api/export.csv?type=${t}">Export CSV</a></div>`;
+    if (!rows) return `${head}<div class="glass card empty"><div class="spin" style="margin:auto"></div></div>`;
     if (!rows.length) return `${head}<div class="glass card empty">Nothing here yet.</div>`;
     const tr = (r, cells) => `<tr class="click" data-a="open" data-type="${t}" data-id="${r.id}">${cells}</tr>`;
     const body = t === "deals" ? `<thead><tr><th>Company</th><th>Deal</th><th>Stage</th><th class="num">Amount</th><th>Next step</th><th>Why</th><th>Last touch</th></tr></thead><tbody>${rows.map((r) => tr(r, `<td><div class="row" style="gap:8px">${led(r.status === "open" ? r.health : r.status)}<b style="font-weight:600" class="clip">${esc(r.company)}</b></div></td><td class="clip">${esc(r.name)}</td><td><span class="chip ${r.status === "won" ? "good" : r.status === "lost" ? "bad" : ""}">${esc(r.status === "open" ? r.stage : r.status)}</span></td><td class="num">${money(r.amount)}</td><td class="clip">${esc(r.next_step || "")}${r.overdue ? ` <span class="chip bad">overdue</span>` : ""}</td><td class="clip muted" title="${esc(r.why || "")}">${esc(r.why || "")}</td><td class="nowrap muted">${ago(r.last_activity_at)}</td>`)).join("")}</tbody>`
@@ -215,13 +248,39 @@ PAGES.records = {
   },
 };
 ACT.rtab = (el) => { location.hash = `#/records/${el.dataset.t}`; };
-ACT.rfilter = guard(async (el) => { (S.data.rfilter ||= {})[S.data.rtype] = el.dataset.f; await PAGES.records.load(); paint(); });
+ACT.rfilter = guard(async (el) => { (S.data.rfilter ||= {})[S.data.rtype] = el.dataset.f;
+  // The buttons answer at once: the known list (or the button state) now, the server's list when it comes.
+  try { await PAGES.records.load(peek); } catch { S.data.rows = null; } paint();
+  try { await PAGES.records.load(fresh); } catch (e) { S.data.rows ||= []; paint(); throw e; } paint(); });
 
 // ---------- record drawer ----------
 const LABEL = { name: "Name", domain: "Domain", industry: "Industry", size: "Size", location: "Location", status: "Status", fit: "Fit", stage_id: "Stage", amount: "Amount", close_date: "Close date", next_step: "Next step", next_step_due: "Due", why: "Why", health: "Health", source: "Source", email: "Email", title: "Title", role: "Role", phone: "Phone", linkedin: "LinkedIn" };
 const SHOW = { deals: ["stage_id", "amount", "close_date", "next_step", "next_step_due", "why", "health", "source"], companies: ["name", "domain", "industry", "size", "location", "status", "fit"], people: ["name", "email", "title", "role", "phone", "linkedin"] };
 const OPTIONS = { health: ["good", "at_risk", "stalled"], status: ["lead", "open", "customer", "other"], role: ["champion", "decision_maker", "user", "blocker"] };
-async function openRec(type, id, keep) { try { S.rec = await api("get_record", { type, id: Number(id) }); S.open = { type, id: Number(id) }; drawDrawer(keep); } catch (e) { S.open = null; closeDrawer(); if (!keep) toast(e.message, true); } }
+// The drawer opens on the click: from the cache when the record was seen or hovered, else as a frame that fills
+// in. The server's answer then redraws it in place (no second slide-in).
+async function openRec(type, id, keep) {
+  const body = { type, id: Number(id) }, same = () => S.open && S.open.type === type && S.open.id === body.id;
+  S.open = body;
+  let shown = !!keep;
+  if (!keep) { try { S.rec = await peek("get_record", body); drawDrawer(false); shown = true; } catch { drawFrame(type); } }
+  try { const r = await (keep ? get("get_record", body) : fresh("get_record", body)); if (!same()) return;
+    // Someone is typing in the drawer: keep their field. When they leave it, read again, unless a save is
+    // running (its own refresh reads the record after the write).
+    if (editing()) return void $("#drawer").addEventListener("focusout", () => setTimeout(() => { if (same() && !editing() && !S.saving) openRec(type, body.id, true); }), { once: true });
+    S.rec = r; drawDrawer(shown); }
+  catch (e) { if (!same()) return; S.open = null; closeDrawer(); if (!keep) toast(e.message, true); }
+}
+const editing = () => { const a = document.activeElement; return !!a && $("#drawer").contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName); };
+function drawFrame(type) {
+  $("#drawer").innerHTML = `<div class="scrim" data-a="close"></div><aside class="drawer glass"><div class="dh"><div class="row"><div class="grow"><div class="label">${type === "deals" ? "Deal" : type === "people" ? "Person" : "Company"}</div><h2><span class="skel" style="width:58%"></span></h2><div class="muted"><span class="skel" style="width:34%"></span></div></div><button class="btn s ghost" data-a="close" title="Close">${I.x}</button></div></div>
+    <div class="db"><div class="fields">${'<div class="k"><span class="skel"></span></div><div><span class="skel"></span></div>'.repeat(6)}</div></div></aside>`;
+}
+// Hover or press on anything that opens a record: fetch it now, so the click finds it ready.
+let hoverT;
+const warm = (el) => get("get_record", { type: el.dataset.type, id: Number(el.dataset.id) }, 20000).catch(() => {});
+document.addEventListener("pointerover", (e) => { const el = e.target.closest?.('[data-a="open"][data-id]'); clearTimeout(hoverT); if (el) hoverT = setTimeout(() => warm(el), 60); });
+document.addEventListener("pointerdown", (e) => { const el = e.target.closest?.('[data-a="open"][data-id]'); if (el) warm(el); });
 function closeDrawer() { $("#drawer").innerHTML = ""; closePop(); }
 function closePop() { document.querySelectorAll(".pop").forEach((p) => p.remove()); }
 function fieldVal(type, f, rec) {
@@ -242,7 +301,7 @@ function drawDrawer(keep) {
   const prep = (b) => `<div class="body"><b>${esc(b.headline || "")}</b>\n\n${esc(b.where_we_are || "")}${(b.people || []).length ? `\n\nPeople\n${b.people.map((p) => `• ${esc(p.name)}: ${esc(p.note)}`).join("\n")}` : ""}${(b.open_objections || []).length ? `\n\nOpen objections\n${b.open_objections.map((x) => `• ${esc(x)}`).join("\n")}` : ""}${(b.news || []).length ? `\n\nNews\n${b.news.map((n) => `• ${esc(n.title)} — ${esc(n.why_it_matters || "")}`).join("\n")}` : ""}${(b.ask_them || []).length ? `\n\nAsk them\n${b.ask_them.map((x) => `• ${esc(x)}`).join("\n")}` : ""}${b.watch_out ? `\n\nWatch out: ${esc(b.watch_out)}` : ""}</div>`;
   const ev = (a, i) => `<div class="ev ${a.kind === "email" ? a.direction : a.kind}"><div class="eh" data-a="ev" data-i="${i}"><b>${esc({ email: a.direction === "out" ? "We wrote" : "They wrote", meeting: new Date(a.at) > new Date() ? "Meeting (coming)" : "Meeting", transcript: "Meeting notes", prep: "Prep", note: "Note", call: "Call", form: "Form" }[a.kind] || a.kind)}</b><span class="clip grow">${esc(a.subject || "")}</span><span class="when">${new Date(a.at) > new Date() ? tfmt(a.at) : dfmt(a.at)}</span></div>
     ${a.kind === "prep" && a.meta?.brief ? prep(a.meta.brief) : a.body ? `<div class="body" ${i > 1 && a.kind !== "prep" ? "hidden" : ""}>${esc(a.body)}${a.len > 1600 ? "\n…" : ""}</div>` : ""}</div>`;
-  $("#drawer").innerHTML = `<div class="scrim" data-a="close"></div><aside class="drawer glass">
+  $("#drawer").innerHTML = `<div class="scrim${keep ? " still" : ""}" data-a="close"></div><aside class="drawer glass${keep ? " still" : ""}">
     <div class="dh"><div class="row"><div class="grow"><div class="label">${t === "deals" ? "Deal" : t === "people" ? "Person" : "Company"}</div><h2>${esc(title)}</h2><div class="muted">${esc(sub)}</div></div>
       ${t !== "companies" && r.company ? `<button class="btn s" data-a="open" data-type="companies" data-id="${r.company.id}">Company</button>` : ""}<button class="btn s ghost" data-a="close" title="Close">${I.x}</button></div>
       ${r.company?.data?.summary ? `<div style="margin-top:8px">${esc(r.company.data.summary)}</div>` : ""}</div>
@@ -278,7 +337,14 @@ ACT.edit = (el, e) => {
     : `<input type="${["amount", "fit"].includes(f) ? "number" : "text"}" value="${esc(["close_date", "next_step_due"].includes(f) && cur ? String(cur).slice(0, 10) : cur)}" ${["close_date", "next_step_due"].includes(f) ? 'placeholder="YYYY-MM-DD"' : ""}>`;
   const inp = el.firstElementChild; inp.focus(); inp.select?.();
   let done = false;
-  const save = guard(async () => { if (done) return; done = true; const v = inp.value; if (String(v) === String(cur ?? "")) return drawDrawer(true); try { await api("update_record", { type: t, id: rec.id, fields: { [f]: opts && f === "stage_id" ? Number(v) : v } }); toast("Saved. This field is now locked to your value."); await refresh(); } catch (err) { drawDrawer(true); throw err; } });
+  const R = S.rec; // the record being changed: a rollback touches only it, even if another record is open by then
+  const save = guard(async () => { if (done) return; done = true; const v = inp.value; if (String(v) === String(cur ?? "")) return drawDrawer(true);
+    // The new value shows at once; the server confirms it, or the old value comes back with the error.
+    const val = opts && f === "stage_id" ? Number(v) : v, was = { v: rec[f], stage: rec.stage, locks: [...R.locks] };
+    rec[f] = val === "" ? null : val; if (f === "stage_id") rec.stage = S.boot.stages.find((s) => s.id === val)?.name || rec.stage; if (!R.locks.includes(f)) R.locks.push(f); drawDrawer(true);
+    S.saving = true;
+    try { await api("update_record", { type: t, id: rec.id, fields: { [f]: val } }); toast("Saved. This field is now locked to your value."); S.saving = false; refresh().catch(() => {}); }
+    catch (err) { S.saving = false; rec[f] = was.v; rec.stage = was.stage; R.locks = was.locks; if (S.rec === R) drawDrawer(true); throw err; } });
   inp.onblur = save; inp.onchange = opts ? save : null;
   inp.onkeydown = (k) => { if (k.key === "Enter") inp.blur(); if (k.key === "Escape") { done = true; drawDrawer(true); } };
 };
@@ -296,7 +362,11 @@ ACT.proof = (el, e) => {
   document.body.append(pop);
   const b = el.getBoundingClientRect(); pop.style.top = `${Math.min(window.innerHeight - pop.offsetHeight - 12, b.bottom + 6)}px`; pop.style.left = `${Math.max(12, Math.min(window.innerWidth - 352, b.right - 340))}px`;
 };
-ACT.lock = guard(async (el) => { await api(el.dataset.on ? "lock_field" : "unlock_field", { type: S.rec.type, id: S.rec.record.id, field: el.dataset.f }); closePop(); await openRec(S.open.type, S.open.id, true); });
+ACT.lock = guard(async (el) => { const R = S.rec, f = el.dataset.f, on = !!el.dataset.on, was = [...R.locks];
+  R.locks = on ? [...new Set([...was, f])] : was.filter((x) => x !== f); closePop(); drawDrawer(true);
+  try { await api(on ? "lock_field" : "unlock_field", { type: R.type, id: R.record.id, field: f }); }
+  catch (e) { R.locks = was; if (S.rec === R) drawDrawer(true); throw e; } // roll back only the record that was changed
+  if (S.open) openRec(S.open.type, S.open.id, true); });
 
 // ---------- search ----------
 let qT;

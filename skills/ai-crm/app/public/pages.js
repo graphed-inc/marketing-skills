@@ -50,7 +50,7 @@ function gauge(b) {
 }
 const JOBCHIP = { rescue: "Follow-up draft", lead_response: "Lead response", meeting_prep: "Meeting prep", signals: "Outside signals", enrich: "Fill missing data", winloss: "Win / loss learning" };
 PAGES.budget = {
-  async load() { [S.data.plan, S.data.spend] = await Promise.all([api("get_plan"), api("spend")]); },
+  async load(g = get) { [S.data.plan, S.data.spend] = await Promise.all([g("get_plan"), g("spend")]); },
   html() {
     const { items, budget: b, more, scores } = S.data.plan, st = S.boot.status, sp = S.data.spend;
     const live = items.filter((w) => !w.cut && w.status !== "skipped_budget"), cut = items.filter((w) => w.cut || w.status === "skipped_budget");
@@ -92,7 +92,7 @@ ACT.job = guard(async (el) => { if (el.dataset.kind !== "work2") return jobOrig(
 
 // ---------- Work log ----------
 PAGES.log = {
-  async load() { S.data.runs = await api("list_runs", { limit: 80 }); },
+  async load(g = get) { S.data.runs = await g("list_runs", { limit: 80 }); },
   html() {
     const runs = S.data.runs;
     if (!runs.length) return `<div class="glass card empty">No runs yet.</div>`;
@@ -105,7 +105,8 @@ PAGES.log = {
 };
 ACT.runOpen = guard(async (el) => {
   const box = $(`#run${el.dataset.id}`); if (box.innerHTML) return void (box.innerHTML = "");
-  const r = await api("get_run", { id: Number(el.dataset.id) }), st = S.boot.stages;
+  box.innerHTML = `<div class="row muted" style="margin-top:8px"><div class="spin"></div></div>`;
+  const r = await get("get_run", { id: Number(el.dataset.id) }, 60000), st = S.boot.stages;
   const val = (c, v) => (v == null ? "empty" : c.field === "stage_id" ? st.find((s) => s.id === v)?.name || v : c.field === "merged" ? "merge" : typeof v === "object" ? JSON.stringify(v).slice(0, 60) : String(v).slice(0, 80));
   box.innerHTML = `<div class="well runbox" style="margin-top:8px;padding:10px 12px;font-size:12.5px;cursor:default">${r.steps.map((s) => `<div>• ${esc(s.text)}</div>`).join("") || `<div class="muted">No steps recorded.</div>`}
     ${r.changes.length ? `<div class="label" style="margin:10px 0 4px">Field changes</div>${r.changes.slice(0, 40).map((c) => `<div class="${c.undone ? "dim" : ""}"><span class="mono">${esc(c.tbl)} ${c.rec_id}</span> · ${esc(c.field.replace("_id", ""))}: ${esc(val(c, c.old))} → <b>${esc(val(c, c.new))}</b>${c.proof ? ` <span class="muted">“${esc(String(c.proof).slice(0, 110))}”</span>` : ""}</div>`).join("")}${r.changes.length > 40 ? `<div class="muted">and ${r.changes.length - 40} more</div>` : ""}` : ""}
@@ -115,7 +116,7 @@ ACT.undo = guard(async (el) => { if (!await confirmBox("Undo this run? Every fie
 
 // ---------- Settings ----------
 PAGES.settings = {
-  async load() { [S.data.set, S.data.conns] = await Promise.all([api("settings"), api("list_connections")]); S.data.opts ||= null; S.data.imp = await api("last_import").catch(() => null); },
+  async load(g = get) { [S.data.set, S.data.conns, S.data.imp] = await Promise.all([g("settings"), g("list_connections"), g("last_import").catch((e) => { if (e === MISS) throw e; return null; })]); S.data.opts ||= null; },
   html() {
     const s = S.data.set, c = S.data.conns, o = S.data.opts, origin = location.origin, st = S.boot.status;
     const mine = (slug) => c.connections.filter((x) => x.toolkit === slug);
@@ -174,7 +175,15 @@ ACT.toggle = guard(async (el) => { const on = !el.classList.contains("on"); el.c
 ACT.connect = guard(async (el) => { el.disabled = true; const r = await api("connect", { toolkit: el.dataset.t }); if (r.url) { window.open(r.url, "_blank", "noopener"); toast("Finish the sign-in in the new tab. This page checks every few seconds."); pollConns(); } else toast("Connected"); await refresh(); });
 async function pollConns() { for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 4000)); const list = await api("refresh_connections").catch(() => []); if (!list.some((c) => c.status === "pending")) { if (S.page === "settings") await refresh(); toast("Connected"); return; } } }
 ACT.refreshConns = guard(async () => { await api("refresh_connections"); await refresh(); toast("Checked"); });
-ACT.disconnect = guard(async (el) => { if (!await confirmBox("Remove this connection? What it already read stays.")) return; await api("disconnect", { id: Number(el.dataset.id) }); await refresh(); });
+ACT.disconnect = guard(async (el) => {
+  if (!await confirmBox("Remove this connection? What it already read stays.")) return;
+  // The row goes at once; it comes back if the server says no.
+  const id = Number(el.dataset.id), c = S.data.conns, was = c.connections;
+  c.connections = was.filter((x) => x.id !== id); if (S.page === "settings") paint();
+  try { const r = await api("disconnect", { id }); toast(r.note || "Removed. What it already read stays."); }
+  catch (e) { c.connections = was; if (S.page === "settings") paint(); throw e; }
+  refresh().catch(() => {});
+});
 ACT.backfill = guard(async () => { const m = S.data.set.backfill_months, e = await api("backfill_estimate", { months: m }); if (!await confirmBox(`Read the past ${m} months from ${e.mailboxes} mailbox${e.mailboxes === 1 ? "" : "es"}?\n\nUp to ${e.max_messages.toLocaleString()} messages. Reading them costs about ${e.capture_credits} credits. ${e.organize_note}\n\nIt works newest month first, so the first results come in minutes.`)) return; const r = await api("run_job", { kind: "backfill", months: m }); toast("Backfill started"); watch(r.job_id); });
 ACT.loadOpts = guard(async (el) => { el.disabled = true; el.textContent = "Loading the catalog…"; S.data.opts = await api("connection_options"); paint(); });
 ACT.connectCrm = guard(async () => {
@@ -197,7 +206,9 @@ ACT.rmToken = guard(async (el) => { if (!await confirmBox("Revoke this token?"))
 
 // ---------- start ----------
 (async () => {
-  try { await reboot(); await go(); } catch (e) { $("#app").innerHTML = `<div class="glass card" style="margin:40px;grid-column:1/-1">Could not start: ${esc(e.message)}</div>`; }
+  try { const pg = PAGES[(location.hash.replace(/^#\//, "") || "brief").split("/")[0]]; await Promise.all([reboot(), pg?.load?.(get).catch(() => {})]); await go(); prefetch(); } catch (e) { $("#app").innerHTML = `<div class="glass card" style="margin:40px;grid-column:1/-1">Could not start: ${esc(e.message)}</div>`; }
   // The employee pod stays current while a job runs.
   setInterval(async () => { if (document.hidden || S.open || S.drag || document.querySelector(".modal, input:focus, textarea:focus, select:focus")) return; const was = JSON.stringify(S.boot.status.jobs.map((j) => [j.id, j.status])); try { await reboot(); } catch { return; } const now = JSON.stringify(S.boot.status.jobs.map((j) => [j.id, j.status])); if (was !== now) refresh(); else { const n = $(".pod .note"), j = S.boot.status.jobs.find((x) => ["queued", "running"].includes(x.status)); if (n && j) n.textContent = `${j.kind}: ${j.note || "starting"}`; } }, 8000);
 })();
+
+document.addEventListener("pointerover", (e) => { const el = e.target.closest?.('[data-a="runOpen"][data-id]'); if (el) get("get_run", { id: Number(el.dataset.id) }, 60000).catch(() => {}); });

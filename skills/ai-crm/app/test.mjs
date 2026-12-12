@@ -585,5 +585,32 @@ await act("clear_sample", {}, ctx);
 const after = await act("status", {}, ctx);
 ok((await db.settings()).budget.monthly_usd === 300 && after.outcomes.length === 1 && after.outcomes[0].label === "30 meetings a month" && after.setup.budget && after.setup.outcomes, "the budget and outcomes the user saved are still there", JSON.stringify([after.outcomes, after.setup]));
 
+console.log("\n# remove a connection");
+{
+  const { connections } = await import("./lib/tools.mjs");
+  const base = connections(), signedOut = [];
+  setFakeConnections({ ...base, disconnect: async (id) => { signedOut.push(id); return {}; }, get: async (id) => ({ id, status: "ACTIVE", toolkit: "slack", name: id === "con_legacy_ours" ? "AI CRM · rep@acme.test · slack" : "Team Slack" }) });
+  const made = await act("connect", { toolkit: "fathom" }, ctx);
+  const borrowed = await act("adopt_connection", { conn_id: "con_borrowed", kind: "crm" }, ctx);
+  const legacyOurs = await db.insert("connections", { kind: "crm", toolkit: "slack", conn_id: "con_legacy_ours", status: "active" });
+  const legacyOther = await db.insert("connections", { kind: "crm", toolkit: "slack", conn_id: "con_legacy_other", status: "active" });
+  const r1 = await act("disconnect", { id: made.id }, ctx);
+  ok(r1.signed_out && signedOut.includes("con_fathom") && !(await db.byId("connections", made.id)), "a connection this app made is removed and signed out on Graphed");
+  const r2 = await act("disconnect", { id: borrowed.id }, ctx);
+  ok(!r2.signed_out && !signedOut.includes("con_borrowed") && /stays on your Graphed account/.test(r2.note) && !(await db.byId("connections", borrowed.id)), "a borrowed connection is removed here but stays on the account");
+  await act("disconnect", { id: legacyOurs }, ctx); await act("disconnect", { id: legacyOther }, ctx);
+  ok(signedOut.includes("con_legacy_ours") && !signedOut.includes("con_legacy_other"), "an older row is signed out only when Graphed has it under this app's name");
+  ok((await act("disconnect", { id: made.id }, ctx)).ok, "a second Remove on the same row is not an error");
+  setFakeConnections({ ...base, disconnect: async (id) => { signedOut.push(id); return {}; }, get: async () => { throw new Error("upstream 503"); } });
+  const unknown = await db.insert("connections", { kind: "crm", toolkit: "slack", conn_id: "con_legacy_unknown", status: "active" });
+  const r4 = await act("disconnect", { id: unknown }, ctx);
+  ok(!r4.signed_out && !signedOut.includes("con_legacy_unknown") && /could not be checked/.test(r4.note) && !/made outside/.test(r4.note), "a lookup that fails is reported as unknown, not as made elsewhere");
+  setFakeConnections({ ...base, disconnect: async () => { throw new Error("upstream 502"); } });
+  const flaky = await act("connect", { toolkit: "granola_mcp" }, ctx);
+  const r3 = await act("disconnect", { id: flaky.id }, ctx);
+  ok(!r3.signed_out && /did not confirm the sign-out/.test(r3.note) && !(await db.byId("connections", flaky.id)), "a failed sign-out is reported, not hidden");
+  setFakeConnections(base);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (process.env.KEEP) console.log(`UI on ${base}`); else process.exit(fail ? 1 : 0);
