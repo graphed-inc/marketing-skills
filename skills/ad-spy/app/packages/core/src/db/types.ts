@@ -1,4 +1,4 @@
-// Row types for the tables in migrations/0001_ad_spy.ts and 0002_ad_tags.ts.
+// Row types for the tables in migrations/0001_ad_spy.ts, 0002_ad_tags.ts and 0003_landing_pages.ts.
 // Queries go through db/sql.ts. These types are what new Kysely queries check against.
 
 export interface BrandRow {
@@ -33,6 +33,7 @@ export interface AdRow {
   body: string | null;
   cta: string | null;
   link_url: string | null;
+  landing_page_id: number | null;
   landing_domain: string | null;
   placements: string[] | null;
   impressions: string | null;
@@ -162,6 +163,47 @@ export interface BriefRow {
   created_at: Date;
 }
 
+export interface LandingPageRow {
+  id: number;
+  brand_id: number;
+  url: string;
+  domain: string | null;
+  path: string | null;
+  status: string;
+  error: string | null;
+  final_url: string | null;
+  title: string | null;
+  screenshot_key: string | null;
+  shot_width: number | null;
+  shot_height: number | null;
+  markdown: string | null;
+  analysis: unknown;
+  page_type: string | null;
+  headline: string | null;
+  subheadline: string | null;
+  primary_cta: string | null;
+  offer: string | null;
+  has_form: boolean | null;
+  length: string | null;
+  score: number | null;
+  message_match: number | null;
+  summary: string | null;
+  credits: number;
+  heartbeat_at: Date | null;
+  analyzed_at: Date | null;
+  created_at: Date;
+}
+
+export interface LpReportRow {
+  id: number;
+  status: string;
+  pages: number;
+  content: unknown;
+  error: string | null;
+  credits: number;
+  created_at: Date;
+}
+
 export interface Database {
   brands: BrandRow;
   ads: AdRow;
@@ -174,4 +216,6 @@ export interface Database {
   ad_tags: AdTagRow;
   ad_mapped: AdMappedRow;
   briefs: BriefRow;
+  landing_pages: LandingPageRow;
+  lp_reports: LpReportRow;
 }

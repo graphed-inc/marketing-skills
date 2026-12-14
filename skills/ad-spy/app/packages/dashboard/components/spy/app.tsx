@@ -7,23 +7,42 @@ import { AddBrandDialog, EditBrandDialog } from "./dialogs";
 import { AdDrawer, CellDrawer } from "./drawers";
 import { ago } from "./format";
 import { Gaps } from "./gaps";
-import { CopyIcon, EyeIcon, GridIcon, PlusIcon, RefreshIcon, SparkIcon, TargetIcon } from "./icons";
+import { CopyIcon, EyeIcon, GridIcon, PagesIcon, PlusIcon, RefreshIcon, SparkIcon, TargetIcon } from "./icons";
 import { Library } from "./library";
+import { PageDrawer, Pages } from "./pages";
 import type { AppState, Brand, DrawerState, Filters } from "./types";
 
-type View = "gaps" | "all" | "new" | "brand";
+type View = "gaps" | "all" | "new" | "brand" | "pages";
 
 function subscribeHash(onStoreChange: () => void) {
   window.addEventListener("hashchange", onStoreChange);
   return () => window.removeEventListener("hashchange", onStoreChange);
 }
 
-function parseHash(hash: string): { view: View; brandId: number | null } {
-  const [head, id] = hash.replace(/^#\/?/, "").split("/");
-  if (head === "brand" && id) return { view: "brand", brandId: Number(id) };
-  if (head === "new") return { view: "new", brandId: null };
-  if (head === "all") return { view: "all", brandId: null };
-  return { view: "gaps", brandId: null };
+// Hash routes: #/gaps (home), #/all, #/new, #/pages, #/brand/<id>. Any of them + /ad/<id> opens
+// that ad on top (#/ad/<id> alone opens it over All ads), so an ad can be shared as a link.
+function splitHash(hash: string): { base: string; ad: number | null } {
+  const h = hash.replace(/^#\/?/, "");
+  const match = h.match(/(?:^|\/)ad\/(\d+)\/?$/);
+  return { base: match ? h.slice(0, match.index) : h, ad: match ? Number(match[1]) : null };
+}
+
+function parseHash(hash: string): { view: View; brandId: number | null; base: string; ad: number | null } {
+  const { base, ad } = splitHash(hash);
+  const [head, id] = base.split("/");
+  if (head === "brand" && id) return { view: "brand", brandId: Number(id), base, ad };
+  if (head === "new") return { view: "new", brandId: null, base, ad };
+  if (head === "all") return { view: "all", brandId: null, base, ad };
+  if (head === "pages") return { view: "pages", brandId: null, base, ad };
+  if (!head && ad) return { view: "all", brandId: null, base, ad };
+  return { view: "gaps", brandId: null, base, ad };
+}
+
+// Opening or closing an ad rewrites the hash with replaceState (no hashchange), so the view
+// behind the drawer keeps its scroll and filters.
+function setAdHash(base: string, ad: number | null) {
+  const next = ad ? (base ? `#/${base}/ad/${ad}` : `#/ad/${ad}`) : `#/${base || "all"}`;
+  if (location.hash !== next) history.replaceState(null, "", next);
 }
 
 const EMPTY_FILTERS: Filters = { platform: "", format: "", status: "", style: "", sort: "newest", q: "" };
@@ -33,7 +52,7 @@ export function SpyApp() {
   const route = parseHash(hash);
   const [state, setState] = useState<AppState | null>(null);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [drawer, setDrawer] = useState<DrawerState | null>(null);
+  const [drawer, setDrawerState] = useState<DrawerState | null>(null);
   const [toast, setToast] = useState("");
   const [dialog, setDialog] = useState<{ kind: "add"; prefill?: string } | { kind: "edit"; brand: Brand } | null>(null);
   const [replaceSite, setReplaceSite] = useState(false);
@@ -48,6 +67,19 @@ export function SpyApp() {
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const routeKey = `${route.view}:${route.brandId ?? ""}`;
   const seenRoute = useRef(routeKey);
+
+  const base = route.base;
+  const setDrawer = useCallback((next: DrawerState | null) => {
+    setAdHash(base, next?.kind === "ad" ? next.id : null);
+    setDrawerState(next);
+  }, [base]);
+
+  // A pasted or edited #…/ad/<id> link opens that ad.
+  useEffect(() => {
+    if (route.ad && !(drawer?.kind === "ad" && drawer.id === route.ad)) setDrawerState({ kind: "ad", id: route.ad });
+    // Only the hash decides here; the drawer itself keeps the hash in step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hash]);
 
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -69,9 +101,9 @@ export function SpyApp() {
   useEffect(() => {
     if (seenRoute.current === routeKey) return;
     seenRoute.current = routeKey;
-    setDrawer(null);
+    if (!route.ad) setDrawerState(null);
     if (route.view === "brand") setFilters((current) => ({ ...current, style: "" }));
-  }, [routeKey, route.view]);
+  }, [routeKey, route.view, route.ad]);
 
   useEffect(() => {
     if (drawer) return;
@@ -104,9 +136,11 @@ export function SpyApp() {
           if (!first) setGapReload((value) => value + 1);
         }
       }
-      const grid = `${next.totals.ads}|${next.totals.queued}|${next.brands.map((brand) => `${brand.id}:${brand.pulling}:${brand.ads}`).join(",")}`;
+      // New ads or a pull starting / ending reload the list. Analysis progress alone only
+      // patches the cards that changed (Library watches totals.queued).
+      const grid = `${next.totals.ads}|${next.brands.map((brand) => `${brand.id}:${brand.pulling}:${brand.ads}`).join(",")}`;
       latestGrid.current = grid;
-      if (route.view !== "gaps" && grid !== gridSig.current) {
+      if (route.view !== "gaps" && route.view !== "pages" && grid !== gridSig.current) {
         if (drawer) pendingGrid.current = true;
         else {
           const first = gridSig.current === "";
@@ -126,7 +160,7 @@ export function SpyApp() {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [setDrawer]);
 
   const brand = state?.brands.find((item) => item.id === route.brandId) || null;
   const view = route.view;
@@ -154,6 +188,9 @@ export function SpyApp() {
           </a>
           <a className={`nav ${view === "new" ? "on" : ""}`} href="#/new">
             <SparkIcon /><span className="nm">New this week</span><span className="ct">{state?.totals.new7 || ""}</span>
+          </a>
+          <a className={`nav ${view === "pages" ? "on" : ""}`} href="#/pages">
+            <PagesIcon /><span className="nm">Landing pages</span><span className="ct">{state?.totals.pages || ""}</span>
           </a>
         </div>
         <div className="sb-label">
@@ -200,6 +237,13 @@ export function SpyApp() {
             onOpenCell={(cell, brief) => setDrawer({ kind: "cell", brief, ...cell })}
             onToast={notify}
           />
+        ) : view === "pages" ? (
+          <Pages
+            brands={state.brands}
+            paused={Boolean(drawer)}
+            onOpen={(id) => setDrawer({ kind: "page", id })}
+            onToast={notify}
+          />
         ) : (
           <Library
             view={view}
@@ -208,6 +252,7 @@ export function SpyApp() {
             styles={state.styles}
             brands={state.brands}
             reloadKey={gridReload}
+            queued={state.totals.queued}
             onFilters={setFilters}
             onOpen={(id) => setDrawer({ kind: "ad", id })}
             onAdd={() => setDialog({ kind: "add" })}
@@ -226,6 +271,15 @@ export function SpyApp() {
           back={drawer.back}
           onClose={() => setDrawer(null)}
           onBack={drawer.back ? () => { const back = drawer.back; if (back) setDrawer({ kind: "cell", ...back }); } : undefined}
+          onOpenPage={(id) => setDrawer({ kind: "page", id })}
+          onToast={notify}
+        />
+      ) : null}
+      {drawer?.kind === "page" ? (
+        <PageDrawer
+          id={drawer.id}
+          onClose={() => setDrawer(null)}
+          onOpenAd={(id) => setDrawer({ kind: "ad", id })}
           onToast={notify}
         />
       ) : null}

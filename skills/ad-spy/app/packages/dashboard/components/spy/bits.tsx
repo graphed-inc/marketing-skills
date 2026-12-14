@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { PLATFORMS } from "./format";
+import type { AdCard } from "./types";
 
 export function Avatar({ logo, name, size = "" }: { logo?: string | null; name?: string | null; size?: string }) {
   const letter = (name || "?").slice(0, 1).toUpperCase();
@@ -43,4 +44,13 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 export function meter(ratio: number): string {
   const step = Math.max(0, Math.min(20, Math.round(ratio * 20)));
   return `p${step}`;
+}
+
+// Mini card media (gaps cell, landing page ads): the grid thumbnail, or the ad text.
+export function MiniMedia({ ad }: { ad: AdCard }) {
+  const thumb = ad.thumb;
+  if (thumb?.src) {
+    return <img loading="lazy" decoding="async" width={thumb.w || undefined} height={thumb.h || undefined} src={thumb.src} alt="" />;
+  }
+  return <div className="fallback">{ad.body || ad.headline || ""}</div>;
 }

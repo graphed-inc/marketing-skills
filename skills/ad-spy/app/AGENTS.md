@@ -26,18 +26,26 @@ One npm workspace (`packages/*`).
 
 - `packages/core` (`@app/core`)
   - `sources.ts` ad library adapters (Meta, Google, LinkedIn via ScrapeCreators) → one ad shape
-  - `pull.ts` list → new ads → media to object storage → rows → queue analysis
-  - `analyze.ts` Gemini 2.5 Flash watches / reads each creative → typed columns
+  - `pull.ts` list → new ads → media to object storage + a 480px grid thumbnail (ffmpeg) → rows → queue analysis;
+    `backfillThumbs` makes thumbnails for older ads
+  - `analyze.ts` Gemini (`VISION_MODEL`, default Gemini 3.5 Flash) watches / reads each creative → typed columns
+  - `landing.ts` ad links → one landing page per brand + URL → full-page screenshot (Apify) + text
+    (Serper) → Gemini grade; `writeReport` = Claude takeaways across every page (`lp_reports`)
   - `research.ts` business URL → voice of customer → persona matrix → tag comments and ads
   - `gaps.ts` gap scores, cell evidence, ad concepts
   - `storage.ts` project storage with SigV4 (`node:crypto`), local folder when env is missing
-  - `api.ts` JSON API + `/m/<key>` media redirect, `cli.ts` daily job and terminal commands
+  - `api.ts` JSON API + `/m/<key>` media (thumbnails and logos streamed with a one-year cache,
+    originals 302 to a presigned URL fixed per 30-minute window), `cli.ts` daily job and terminal commands
 - `packages/dashboard` (`@app/dashboard`) — Next.js App Router. `app/page.tsx` renders
   `components/spy`. `app/api/[...path]/route.ts` and `app/m/[...key]/route.ts` call `handleApi`.
-- The worker (analysis queue, research resume, ad mapping) starts inside the Next server
+- The worker (analysis queue, landing pages, research resume, ad mapping) starts inside the Next server
   (`packages/dashboard/boot.ts`). The `daily-pull` cron runs `node cli.mjs daily`.
 
 ## UI
 
-Hash routes: `#/gaps` (home: onboarding, then the heat map), `#/all`, `#/new`, `#/brand/<id>`.
+Hash routes: `#/gaps` (home: onboarding, then the heat map), `#/all`, `#/new`, `#/pages`,
+`#/brand/<id>`. Any route + `/ad/<id>` opens that ad (`#/ad/<id>` alone opens it over All ads);
+opening and closing an ad rewrites the hash with `replaceState`, so the view behind keeps its
+scroll. The library grid shows only thumbnails (`thumb.src` with `w` / `h`), 24 cards a page,
+more on scroll; analysis progress updates cards in place.
 Styles in `app/ad-spy.css` (shadcn tokens, white + orange, light only).

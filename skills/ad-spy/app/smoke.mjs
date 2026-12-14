@@ -65,6 +65,19 @@ try {
     if (!r.ok) throw new Error(`${r.status}`);
     return r.headers.get("content-type");
   });
+  await check("thumbnail", async () => {
+    if (!first || !first.thumb.src) return "no stored media yet";
+    if (!/-t\.jpg$/.test(first.thumb.src)) return "no thumbnail yet (run: node cli.mjs thumbs)";
+    const r = await fetch(base + first.thumb.src);
+    if (!r.ok) throw new Error(`${r.status}`);
+    if (!/immutable/.test(r.headers.get("cache-control") || "")) throw new Error("thumbnail is not cached");
+    return `${r.headers.get("content-type")}, ${(await r.arrayBuffer()).byteLength} bytes`;
+  });
+  await check("landing pages", async () => {
+    const p = await get("/api/pages");
+    if (!Array.isArray(p.pages) || !p.stats) throw new Error("pages");
+    return `${p.stats.total} pages, ${p.stats.done} analyzed, ${p.stats.queued} queued, ${p.stats.errors} failed, takeaways ${p.report ? p.report.status : "none"}`;
+  });
   await check("gaps", async () => {
     const r = await fetch(base + "/api/gaps");
     if (r.status === 404) return "no market yet (onboarding)";

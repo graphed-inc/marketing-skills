@@ -46,6 +46,7 @@ export type AppState = {
     new7: number;
     queued: number;
     credits: number;
+    pages: number;
     last_pull: string | null;
   };
   brands: Brand[];
@@ -62,7 +63,17 @@ export type Filters = {
   q: string;
 };
 
-export type Thumb = { kind: string; url: string; poster: string | null } | null;
+// Grid card media. src = the small JPEG the card shows (before a thumbnail exists: the poster or
+// the original image), w/h = its size, preview = the video played on hover, url = the full file.
+export type Thumb = {
+  kind: string;
+  url: string;
+  src: string | null;
+  poster: string | null;
+  preview: string | null;
+  w: number | null;
+  h: number | null;
+} | null;
 
 export type AdCard = {
   id: number;
@@ -109,6 +120,7 @@ export type AdDetail = AdCard & {
   credits: number;
   extra: { speaker?: string } | null;
   poster: string | null;
+  landingPageId: number | null;
   regions: string[];
   hookType: string | null;
   summary: string | null;
@@ -209,6 +221,114 @@ export type CellRef = {
   ads?: number;
 };
 
+export type LandingCard = {
+  id: number;
+  brandId: number;
+  brand: string;
+  logo: string | null;
+  url: string;
+  domain: string | null;
+  path: string | null;
+  status: string;
+  error: string | null;
+  title: string | null;
+  shot: string | null;
+  type: string | null;
+  headline: string | null;
+  cta: string | null;
+  score: number | null;
+  match: number | null;
+  ads: number;
+  activeAds: number;
+  platforms: string[];
+};
+
+export type LandingReport = {
+  id: number;
+  status: string;
+  pages: number;
+  error: string | null;
+  createdAt: string;
+  content: {
+    overview?: string;
+    patterns?: { title: string; detail: string; brands?: string[] }[];
+    playbook?: string[];
+    white_space?: string[];
+    standouts?: { brand: string; url: string; why: string }[];
+    by_brand?: { brand: string; summary: string }[];
+  } | null;
+};
+
+export type LandingOverview = {
+  pages: LandingCard[];
+  stats: {
+    total: number;
+    done: number;
+    queued: number;
+    errors: number;
+    avgScore: number | null;
+    avgMatch: number | null;
+    withForm: number;
+    withOffer: number;
+    types: CountRow[];
+    ctas: CountRow[];
+    goals: CountRow[];
+    adsLinked: number;
+    adsNoLink: number;
+    adsTotal: number;
+  };
+  report: LandingReport | null;
+  running: boolean;
+};
+
+export type LandingAnalysis = {
+  page_type?: string;
+  summary?: string;
+  score?: number;
+  scores?: Record<string, number>;
+  message_match?: { score?: number; notes?: string };
+  headline?: string;
+  subheadline?: string;
+  value_prop?: string;
+  target_audience?: string;
+  primary_cta?: string;
+  primary_cta_goal?: string;
+  secondary_cta?: string;
+  cta_count?: number;
+  offer?: string;
+  pricing_shown?: boolean;
+  form?: { present?: boolean; fields?: string[]; where?: string };
+  above_the_fold?: string;
+  visual_style?: string;
+  length?: string;
+  tone?: string;
+  social_proof?: { logos?: string[]; stats?: string[]; testimonials?: number; case_studies?: number; ratings?: string };
+  strengths?: string[];
+  weaknesses?: string[];
+  steal?: string[];
+  key_claims?: string[];
+  objections_handled?: string[];
+  sections?: { type: string; title?: string; summary?: string }[];
+};
+
+export type LandingDetail = {
+  id: number;
+  brand: string;
+  logo: string | null;
+  url: string;
+  finalUrl: string | null;
+  status: string;
+  error: string | null;
+  shot: string | null;
+  shotHeight: number | null;
+  analysis: LandingAnalysis | null;
+  markdown: string | null;
+  credits: number;
+  analyzedAt: string | null;
+  adCount: number;
+};
+
 export type DrawerState =
   | { kind: "ad"; id: number; back?: CellRef }
-  | ({ kind: "cell"; brief?: boolean } & CellRef);
+  | ({ kind: "cell"; brief?: boolean } & CellRef)
+  | { kind: "page"; id: number };

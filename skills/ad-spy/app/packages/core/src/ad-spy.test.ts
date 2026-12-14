@@ -8,6 +8,7 @@ import http from "node:http";
 const down = new Set();
 const cdn = http.createServer((req, res) => {
   if (down.has(req.url)) { res.writeHead(500); return res.end("down"); }
+  if (req.url.endsWith("shot.png")) { const b = Buffer.alloc(64); b.writeUInt32BE(0x89504e47, 0); b.writeUInt32BE(1280, 16); b.writeUInt32BE(4000, 20); res.writeHead(200, { "content-type": "image/png" }); return res.end(b); }
   if (req.url.endsWith(".mp4")) { res.writeHead(200, { "content-type": "video/mp4" }); return res.end(Buffer.alloc(2048, 1)); }
   res.writeHead(200, { "content-type": "image/jpeg" }); res.end(Buffer.alloc(512, 2));
 }).listen(0);
@@ -40,11 +41,22 @@ setFakes({
     if (id.endsWith("google/company/ads")) return { ads: [{ creativeId: "CR1", format: "video", adUrl: "https://adstransparency.google.com/x", advertiserName: "Acme", firstShown: "2026-01-01T00:00:00Z", lastShown: new Date().toISOString() }], cursor: googleCursor };
     if (id.endsWith("google/ad")) return { variations: [{ headline: "G headline", description: "G desc", youtubeUrl: "https://www.youtube.com/watch?v=abc123XYZ", destinationUrl: "https://acme.com" }], overallImpressions: { min: "1000", max: "2000" } };
     if (id.endsWith("linkedin/ads/search")) return { ads: [{ id: "L1", adType: "Single Image Ad", description: "LI body", imageSources: [`${C}/li.jpg`], url: "https://linkedin.com/ad-library/detail/L1", startDate: "2026-02-01T00:00:00Z", endDate: null }], isLastPage: true };
+    if (id === "apify:apify~screenshot-url") return input.urls.map((u) => ({ startUrl: u.url, url: u.url, screenshotUrl: `${C}/shot.png` }));
+    if (id === "serper:scrape") return { markdown: "# Acme\nBuy the thing", metadata: { title: "Acme home" } };
     throw new Error(`unexpected tool ${id}`);
   },
   llm: { chat: { completions: { create: async ({ messages }) => {
     const parts = messages[0].content;
+    if (typeof parts === "string" && parts.includes("CRO and positioning strategist")) {
+      return { usage: { cost: 0.02 }, choices: [{ message: { content: JSON.stringify({ overview: "o", patterns: [{ title: "t", detail: "d", brands: ["Acme"] }], playbook: ["p"] }) } }] };
+    }
     assert.ok(parts.some((p) => p.type === "text"));
+    if (parts.some((p) => p.type === "text" && p.text.includes("conversion-rate expert"))) {
+      assert.ok(parts.some((p) => p.type === "image_url"), "screenshot is sent");
+      return { usage: { cost: 0.01 }, choices: [{ message: { content: JSON.stringify({ page_type: "Homepage", headline: "Buy the thing", primary_cta: "Start free",
+        primary_cta_goal: "free trial", offer: "none", form: { present: false }, length: "long", score: 72, message_match: { score: 55, notes: "n" },
+        sections: [{ type: "Hero", title: "x" }, { type: "weird", title: "y" }], summary: "s" }) } }] };
+    }
     return { usage: { cost: 0.004 }, choices: [{ message: { content: JSON.stringify({
       transcript: "hello world", on_screen_text: "SALE", visual_description: "a person talks", summary: "s", hook: "hello",
       hook_type: "Question", angle: "a", offer: "none", cta: "Shop", creative_style: "UGC talking head", target_audience: "moms",
@@ -104,6 +116,39 @@ const apiAds = await (await handleApi("GET", new URL("http://x/api/ads?platform=
 assert.equal(apiAds.total, 3); assert.ok(apiAds.ads[0].thumb.url.startsWith("/m/ads/facebook/"));
 const media = await handleApi("GET", new URL(`http://x${apiAds.ads.find((a) => a.thumb.kind === "image").thumb.url}`), {});
 assert.equal(media.status, 200);
+assert.equal(media.headers.get("cache-control"), "public, max-age=31536000, immutable");
+// Before thumbnails exist the card falls back to the original image / video poster.
+assert.ok(apiAds.ads.every((a) => !a.thumb || a.thumb.src), "every card has something to show");
+
+// Thumbnails (needs ffmpeg; the fake CDN serves junk bytes, so pull-time thumbs fail quietly).
+{
+  const { hasFfmpeg, makeThumb, jpegSize, localPath, presign: _p } = await import("./storage");
+  const { backfillThumbs } = await import("./pull");
+  const { spawnSync } = await import("node:child_process");
+  const fsx = await import("node:fs");
+  if (await hasFfmpeg()) {
+    const img = spawnSync("ffmpeg", ["-loglevel", "error", "-f", "lavfi", "-i", "color=c=red:s=1200x800", "-frames:v", "1", "-f", "image2pipe", "-c:v", "mjpeg", "-"]).stdout;
+    assert.deepEqual(jpegSize(img), { w: 1200, h: 800 });
+    const t = await makeThumb(img, "ads/test/x");
+    assert.deepEqual(t, { key: "ads/test/x-t.jpg", w: 480, h: 320 });
+    const vid = localPath("ads/test/v.mp4");
+    spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc=s=320x568:d=1", "-pix_fmt", "yuv420p", vid]);
+    assert.deepEqual(await makeThumb({ input: vid, video: true }, "ads/test/v"), { key: "ads/test/v-t.jpg", w: 320, h: 568 });
+    assert.equal(await makeThumb(Buffer.from("not an image"), "ads/test/bad"), null);
+
+    // Backfill: give one stored image real bytes; it gets a thumb, the junk files fail quietly.
+    const imgAd = await one("SELECT id, media FROM ads WHERE media->0->>'kind' = 'image' ORDER BY id LIMIT 1");
+    fsx.writeFileSync(localPath(imgAd.media[0].key), img);
+    const bf = await backfillThumbs({});
+    assert.ok(bf.made >= 1 && bf.failed >= 1, JSON.stringify(bf));
+    const card = (await (await handleApi("GET", new URL(`http://x/api/ads?ids=${imgAd.id}`), {})).json()).ads[0];
+    assert.ok(card.thumb.src.endsWith("-t.jpg")); assert.equal(card.thumb.w, 480); assert.equal(card.thumb.h, 320);
+    const tm = await handleApi("GET", new URL(`http://x${card.thumb.src}`), {});
+    assert.equal(tm.status, 200); assert.equal(tm.headers.get("content-type"), "image/jpeg");
+    assert.equal((await backfillThumbs({})).made, 0, "a second backfill only retries files that failed");
+  } else console.log("skip thumbnail tests: no ffmpeg");
+}
+
 
 // Gap scoring: loud + uncovered beats loud + covered; quiet + covered is "crowded".
 const { score, matrix } = await import("./gaps");
@@ -223,6 +268,55 @@ await pullBrand(b.id);
 assert.ok(await one("SELECT id FROM ads WHERE external_id = 'NEW1'"), "a new ad is saved before old retries finish");
 const retried = await q("SELECT external_id FROM ads WHERE external_id LIKE 'DEAD-%' AND raw->>'_media_retry_at' IS NOT NULL ORDER BY external_id");
 assert.deepEqual(retried.map((r) => r.external_id), ["DEAD-0", "DEAD-1", "DEAD-2", "DEAD-3"]);
+
+// Landing pages: URL normalization, ads → pages sync, analysis, report, API.
+const L = await import("./landing");
+assert.equal(L.normalizeUrl("https://www.Acme.com/x/?utm_source=li&trk=abc&plan=pro#top"), "https://www.acme.com/x?plan=pro");
+assert.equal(L.normalizeUrl("www.sumologic.com/log-analytics/observability"), "https://www.sumologic.com/log-analytics/observability");
+assert.equal(L.normalizeUrl("http://Acme.com:8080/x/"), "http://acme.com:8080/x", "scheme, host and port stay as the ad has them");
+assert.equal(L.normalizeUrl("https://l.facebook.com/l.php?u=https%3A%2F%2Facme.com%2F%3Ffbclid%3D1"), "https://acme.com/");
+assert.equal(L.normalizeUrl("https://www.linkedin.com/company/acme"), null);
+assert.equal(L.normalizeUrl("https://tryatria.com/?nb_placement=%7B%7Bplacement%7D%7D&nbt=nb%3Afb&x={{ad.id}}"), "https://tryatria.com/");
+assert.equal(L.normalizeUrl("Shop now"), null);
+assert.equal(await L.syncPages(), 2, "acme.com/x and acme.com (Google) become two pages");
+assert.equal(await L.syncPages(), 0, "sync is idempotent");
+const dup = await one("INSERT INTO landing_pages (brand_id, url) VALUES ($1, 'https://acme.com/x?nbt=1') RETURNING id", [b.id]);
+await pool.query("UPDATE ads SET landing_page_id = $1 WHERE external_id = '1'", [dup.id]);
+await L.syncPages();
+assert.equal(await one("SELECT id FROM landing_pages WHERE id = $1", [dup.id]), null, "duplicate under old normalization is merged");
+const linked = await one("SELECT count(*)::int n FROM ads WHERE landing_page_id IS NOT NULL");
+const withLink = await one("SELECT count(*)::int n FROM ads WHERE link_url IS NOT NULL AND link_url <> ''");
+assert.equal(linked.n, withLink.n, "every ad with a web link points at a landing page");
+await pool.query("UPDATE landing_pages SET status = 'running', heartbeat_at = now() WHERE url = 'https://acme.com/'");
+assert.equal((await L.requeuePages("url = $1", ["https://acme.com/"])).length, 0, "a running page is not queued a second time");
+await pool.query("UPDATE landing_pages SET status = 'queued' WHERE url = 'https://acme.com/'");
+assert.equal(await L.drainPages({ limit: 1 }), 1, "four lanes still stop at the limit");
+assert.equal(await L.drainPages(), 1);
+const lp = await one("SELECT * FROM landing_pages WHERE url = 'https://acme.com/x'");
+assert.equal(lp.status, "done"); assert.equal(lp.page_type, "homepage"); assert.equal(lp.score, 72); assert.equal(lp.message_match, 55);
+assert.equal(lp.offer, null); assert.equal(lp.shot_height, 4000); assert.ok(lp.screenshot_key.startsWith("pages/")); assert.equal(lp.title, "Acme home");
+assert.deepEqual(lp.analysis.sections.map((x) => x.type), ["hero", "other"]);
+assert.ok(lp.credits > L.SCRAPE_RATE + L.SHOT_RATE);
+await L.writeReport();
+const rep = await one("SELECT * FROM lp_reports ORDER BY id DESC LIMIT 1");
+assert.equal(rep.status, "done"); assert.equal(rep.pages, 2); assert.equal(rep.content.overview, "o");
+assert.deepEqual(L.cleanReport({ overview: "x", patterns: "not a list", standouts: [null, { brand: "A", why: "w" }], playbook: ["p", 3] }),
+  { overview: "x", patterns: [], standouts: [{ brand: "A", url: "", why: "w" }], by_brand: [], white_space: [], playbook: ["p", "3"] });
+const stuck = await one("INSERT INTO lp_reports (status, created_at) VALUES ('running', now() - interval '1 hour') RETURNING id");
+await L.failStaleReports();
+assert.equal((await one("SELECT status FROM lp_reports WHERE id = $1", [stuck.id])).status, "error", "a report cut off by a restart is marked failed");
+await pool.query("DELETE FROM lp_reports WHERE id = $1", [stuck.id]);
+const ov = await (await handleApi("GET", new URL("http://x/api/pages"), {})).json();
+assert.equal(ov.stats.done, 2); assert.equal(ov.report.status, "done"); assert.equal(ov.pages[0].brand, "Acme");
+assert.equal(ov.stats.goals[0].k, "free trial");
+const shotRes = await handleApi("GET", new URL(`http://x${ov.pages[0].shot}`), {});
+assert.equal(shotRes.status, 200);
+const pd = await (await handleApi("GET", new URL(`http://x/api/pages/${lp.id}`), {})).json();
+const pageAdsRes = await (await handleApi("GET", new URL(`http://x/api/ads?landing=${lp.id}&limit=1`), {})).json();
+assert.ok(pd.adCount >= 1 && pd.analysis.headline === "Buy the thing");
+assert.equal(pageAdsRes.total, pd.adCount, "the drawer can page through every linked ad");
+const adWithPage = await (await handleApi("GET", new URL(`http://x/api/ads/${pageAdsRes.ads[0].id}`), {})).json();
+assert.equal(adWithPage.landingPageId, lp.id);
 
 cdn.close();
 console.log("ALL TESTS PASS");

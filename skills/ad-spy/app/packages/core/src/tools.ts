@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Graphed SDK wrapper. Every paid call goes through here: Graphed Tools (ScrapeCreators ad
-// libraries, Reddit, YouTube, Exa) and the Graphed OpenRouter proxy (Gemini 2.5 Flash, Claude),
+// libraries, Reddit, YouTube, Exa) and the Graphed OpenRouter proxy (Gemini 3.5 Flash, Claude),
 // all billed to the Graphed account's credits. No vendor keys.
 import { Graphed } from "@graphed-inc/sdk";
 import { coreEnv } from "./config";
@@ -19,16 +19,16 @@ export const setFakes = ({ tool, llm } = {}) => { fakeTool = tool || null; fakeL
 const transient = (e) => /\b(429|50[0-4])\b|ECONNRESET|ETIMEDOUT|fetch failed|timed out/i.test(String((e && e.message) || e));
 
 // start (idempotency key) → wait → download. Vendor 429 / 5xx retried twice.
-export async function tool(id, input, key) {
+export async function tool(id, input, key, { retries = 2, timeoutSeconds = 600 } = {}) {
   for (let attempt = 0; ; attempt++) {
     try {
       if (fakeTool) return await fakeTool(id, input);
       const started = await g().tools.start(id, input, key ? { idempotencyKey: `${key}-${attempt}`.slice(0, 200) } : {});
-      const run = await g().tools.wait(started.id, { timeoutSeconds: 600, pollMs: 1500 });
+      const run = await g().tools.wait(started.id, { timeoutSeconds, pollMs: 1500 });
       if (run.status !== "ready") throw new Error(`${id} ${run.status}: ${run.statusMessage || "no result"}`);
       return await g().tools.downloadResult(started.id, { timeoutMs: 120_000 });
     } catch (e) {
-      if (!transient(e) || attempt >= 2) throw e;
+      if (!transient(e) || attempt >= retries) throw e;
       await new Promise((r) => setTimeout(r, 2000 * (attempt + 1) + Math.random() * 1000));
     }
   }
@@ -56,7 +56,7 @@ export function llm() {
   return { chat: { completions: { create: createCompletion } } };
 }
 
-export const visionModel = () => coreEnv().VISION_MODEL || "google/gemini-2.5-flash";
+export const visionModel = () => coreEnv().VISION_MODEL || "google/gemini-3.5-flash";
 export const writerModel = () => coreEnv().WRITER_MODEL || "anthropic/claude-sonnet-5.5";
 
 // OpenRouter reports usage.cost in dollars → credits (1 credit = 1¢).

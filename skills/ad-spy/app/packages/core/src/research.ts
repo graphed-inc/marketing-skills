@@ -5,8 +5,8 @@
 //   collect    voice of the customer: Reddit threads + comments, YouTube comments, LinkedIn and
 //              Threads posts, Exa web pages (reviews, forums, blogs). All Graphed Tools.
 //   matrix     personas (rows) × pains + desired outcomes (columns), written from the corpus
-//   tag_voices every comment → the persona × theme cells it speaks to (Gemini 2.5 Flash)
-//   tag_ads    every competitor ad → the cells it targets (Gemini 2.5 Flash)
+//   tag_voices every comment → the persona × theme cells it speaks to (Gemini 3.5 Flash)
+//   tag_ads    every competitor ad → the cells it targets (Gemini 3.5 Flash)
 //
 // Each stage is resumable: the market row keeps its stage, and finished work is skipped.
 import { createHash } from "node:crypto";

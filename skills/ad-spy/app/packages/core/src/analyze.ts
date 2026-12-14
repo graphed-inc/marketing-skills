@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Gemini 2.5 Flash (multimodal, via the Graphed OpenRouter proxy) watches each video, looks at
+// Gemini 3.5 Flash (multimodal, via the Graphed OpenRouter proxy) watches each video, looks at
 // each image, reads the copy, and returns one JSON catalog entry. Results land in typed columns
 // so they can be queried with plain SQL (Claude Code via `graphed exec`).
 import { q, one, pool } from "./db/sql";

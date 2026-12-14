@@ -22,6 +22,8 @@ RUN npm prune --omit=dev
 FROM node:24-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+# ffmpeg makes the small grid thumbnails (images, video frames) at pull time and in `cli.mjs thumbs`.
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app ./
 COPY --from=build /app/packages/dashboard/.next/static ./packages/dashboard/.next/standalone/packages/dashboard/.next/static
 CMD ["node", "packages/dashboard/.next/standalone/packages/dashboard/server.js"]

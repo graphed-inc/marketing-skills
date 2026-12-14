@@ -1,6 +1,6 @@
 ---
 name: ad-spy
-description: "When the user wants to track competitors' ads, or asks what ads a rival is running, which hooks and angles they test, or where their own messaging has gaps: a Foreplay-style ad spy, competitor ad research, an ad swipe file, positioning gaps. Deploys a hosted Ad Spy app on Graphed that pulls Meta, Google and LinkedIn ads every day, has Gemini watch, transcribe and tag each creative, and maps what buyers say on Reddit, YouTube, LinkedIn and review sites against what competitor ads say, with ad ideas for each open gap. By default ask for the user's website and 2-4 competitors and set both up from the terminal. To make the ads, see static-ads or ugc-studio. Also /graphed:ad-spy."
+description: "When the user wants to track competitors' ads, or asks what ads a rival is running, which hooks and angles they test, where their ads send traffic, or where their own messaging has gaps: a Foreplay-style ad spy, competitor ad research, an ad swipe file, positioning gaps. Deploys a hosted Ad Spy app on Graphed that pulls Meta, Google and LinkedIn ads every day, has Gemini watch, transcribe and tag each creative, screenshots and grades every landing page the ads point to, and maps what buyers say on Reddit, YouTube, LinkedIn and review sites against what competitor ads say, with ad ideas for each open gap. By default ask for the user's website and 2-4 competitors and set both up from the terminal. To make the ads, see static-ads or ugc-studio. Also /graphed:ad-spy."
 argument-hint: "[your website] [competitor, competitor, …]"
 ---
 
@@ -12,9 +12,18 @@ copy. This one also shows what nobody in the category is saying yet.
 - **Ad library:** track a competitor. Every morning a cron job pulls its net-new ads from the
   Meta (Facebook + Instagram), Google (Ads Transparency) and LinkedIn ad libraries, copies
   every image and video into project object storage (ad CDN links expire), and queues each ad
-  for Gemini 2.5 Flash. Gemini watches the video with sound or looks at the images, reads the
+  for Gemini 3.5 Flash. Gemini watches the video with sound or looks at the images, reads the
   copy, and writes typed columns: transcript, on-screen text, hook, hook type, angle, offer,
-  creative style, audience, emotions, pain points, benefits, tags.
+  creative style, audience, emotions, pain points, benefits, tags. The grid shows a small
+  thumbnail per creative (ffmpeg, made at pull time), 24 cards at a time with more loading as
+  you scroll, so a brand with hundreds of video ads opens in under a second.
+- **Landing pages:** every link in a competitor ad becomes one landing page per brand (tracking
+  parameters stripped, so 40 ads to the same page are one row). Each page gets a full-page
+  screenshot and its text, and Gemini grades it: page type, hero headline, main CTA and what it
+  asks for, offer, form, social proof, sections top to bottom, a 0-100 conversion score, and a
+  0-100 message match (does the page keep the ad's promise). **Write takeaways** has Claude read
+  every page at once: patterns, standout pages, white space no competitor covers, and a
+  playbook for the user's own pages.
 - **Positioning gaps (home page):** the user pastes their business URL once. The app reads the
   site, collects what buyers say about the problem (Reddit threads and comments, YouTube
   comments, LinkedIn and Threads posts, Exa web pages), builds a persona × pain / desired
@@ -37,9 +46,9 @@ for this skill". Below, `<skill-dir>` means that path.
 ```
 <skill-dir>/
   app/                         the deployable app (copied into the user's project folder on deploy)
-    packages/core              schema, ad library adapters, pull, Gemini analysis, research, gaps, JSON API
+    packages/core              schema, ad library adapters, pull, thumbnails, Gemini analysis, landing pages, research, gaps, JSON API
     packages/dashboard         Next.js UI at / (React app in components/spy), /api and /m (media) routes
-    cli.mjs                    daily job, pull, research, gaps, sql (run with graphed exec)
+    cli.mjs                    daily job, pull, pages, research, gaps, thumbs, sql (run with graphed exec)
     smoke.mjs                  read-only smoke test inside the deployed image
     graphed.yaml               service, release migration, daily-pull cron (6am America/Denver)
   scripts/deploy.sh            copy app/ into a folder, install, test, graphed deploy
@@ -69,6 +78,7 @@ for this skill". Below, `<skill-dir>` means that path.
    graphed tools catalog detail scrapecreators:v1/threads/search
    graphed tools catalog detail exa:search
    graphed tools catalog detail serper:scrape
+   graphed tools catalog detail apify:apify~screenshot-url
    ```
 
 4. Tell the user what it costs (table below). Deploy only after they say yes.
@@ -82,7 +92,9 @@ bash <skill-dir>/scripts/deploy.sh --account <account_id> [--slug ad-spy] [--nam
 The script copies `app/` into `apps/<slug>/` in the current directory, runs `npm install` and
 `npm test`, and deploys. It prints the service URL. A `--dry-run` flag validates the manifest
 without deploying. The cloud build runs `npm run db:migrate` before the Next server starts.
-The page at `/` is the app. Health is `GET /api/health`.
+The page at `/` is the app. Health is `GET /api/health`. The image installs ffmpeg for the grid
+thumbnails; without it (plain `node` on a machine with no ffmpeg) the grid shows the original
+files instead.
 
 - Running it again is an update. Code is copied again from `<skill-dir>/app/`. The folder's
   `.graphed.json` and `.git` stay: `graphed deploy` pushes that repo. The cloud Postgres and
@@ -99,8 +111,8 @@ graphed exec --project <slug> --account <account_id> -- node smoke.mjs
 ```
 
 It exits 0 and ends with `SMOKE ALL PASS`. It starts a second copy of the server with the
-worker off, calls the read endpoints (state, ads, a stored media file, gaps, agent prompt),
-and writes nothing.
+worker off, calls the read endpoints (state, ads, a stored media file, gaps, landing pages,
+agent prompt), and writes nothing.
 
 ## 2. Set it up
 
@@ -127,8 +139,9 @@ $E node cli.mjs pull <brand id|name>
 ```
 
 Leave out a platform the brand does not advertise on. `--google-id <AR…>` takes an advertiser
-id instead of a domain. `pull` lists the ads, stores the media, and analyzes every new ad
-before it returns. The web worker also analyzes anything still queued. Raise the cap
+id instead of a domain. `pull` lists the ads, stores the media and a grid thumbnail, and analyzes every new ad
+before it returns. The web worker then links each ad to its landing page and analyzes new
+pages, 4 at a time (≈2-3 minutes each, most of it the screenshot). The web worker also analyzes anything still queued. Raise the cap
 (`max_ads`, per platform per pull; default 150) only after the user agrees.
 
 ### Positioning gaps
@@ -147,6 +160,19 @@ same run: the home page asks for the website when no market exists.
 Reply with the app URL, the brands and ad counts, the matrix size, and the top 3 gaps with one
 customer quote each.
 
+### Landing pages
+
+Nothing to set up: pages are found from the ads. After the first pulls, check them and write
+the takeaways once most pages are done:
+
+```sh
+$E node cli.mjs pages                  # link ads to pages; table of every page with status, type, score, match, ads
+$E node cli.mjs pages --run --limit 5  # analyze queued pages now instead of waiting for the worker
+$E node cli.mjs pages-report           # market takeaways across every analyzed page (Claude Sonnet)
+```
+
+Add the top 3 takeaways (pattern, white space, playbook line) to the reply.
+
 ## 3. Use it
 
 In the app:
@@ -158,9 +184,17 @@ In the app:
   the matrix, re-maps ads, or starts over with a different website.
 - **All ads / New this week / a brand page:** Foreplay-style grid with platform, format,
   status, creative style and sort filters, and full-text search over copy, transcripts, hooks
-  and tags. A brand page adds active ads, new this week, longest running, the format mix, ads
-  launched per week, and creative style and hook type breakdowns. Click an ad for the player
-  and the Analysis, Transcript, Copy and Details tabs.
+  and tags. Cards are thumbnails; hover a video card for a muted preview. A brand page adds
+  active ads, new this week, longest running, the format mix, ads launched per week, and
+  creative style and hook type breakdowns. Click an ad for the player and the Analysis,
+  Transcript, Copy and Details tabs. **Copy link** gives a link to that one ad
+  (`#/ad/<id>`, works on any view), and **Landing page analysis** jumps to the page it sends
+  traffic to.
+- **Landing pages:** every page competitor ads point to, as screenshot cards with type, CTA,
+  active ad count, message match and conversion score. Filter by competitor and page type; sort
+  by most active ads, score, or weakest message match. Above the grid: market takeaways, the
+  page type / CTA goal / CTA text breakdowns, and averages. Click a page for the full
+  screenshot and the Analysis, Sections, Ads and Page text tabs.
 - **Ask your agent** copies the database prompt for Claude Code or Cursor.
 
 From the terminal:
@@ -169,6 +203,9 @@ From the terminal:
 $E node cli.mjs status                         # brands, ad counts, analysis queue, credits, last pulls
 $E node cli.mjs daily                          # what the cron runs: pull all, analyze, map into the matrix
 $E node cli.mjs analyze                        # drain the analysis queue
+$E node cli.mjs pages [--run] [--retry]        # landing pages: status table; --run analyzes queued pages, --retry requeues failed ones
+$E node cli.mjs pages-report                   # write the landing page market takeaways
+$E node cli.mjs thumbs [--brand <id>]          # grid thumbnails for ads stored before thumbnails existed (free)
 $E node cli.mjs research --from matrix         # rebuild the matrix from the same comments (also collect, tag_ads)
 $E node cli.mjs sql "select hook, days_running from ads where is_active order by days_running desc limit 10"
 $E node cli.mjs sql "<select …>" --key out/result.json
@@ -182,25 +219,32 @@ file.
 
 ## Cost (1 credit = 1¢)
 
-Measured on a live run, Nov 2026.
+Measured on live runs, Nov-Dec 2026.
 
 | Step | Graphed tool | Credits |
 | --- | --- | --- |
 | Ad library page (Meta 30 ads, Google 40, LinkedIn 10) | `scrapecreators:v1/{facebook,google,linkedin}/…` | 0.22 / call |
 | Google ad detail (copy, YouTube link, impressions), new ads only | `scrapecreators:v1/google/ad` | 0.22 / ad |
-| Gemini on an image or text ad | `google/gemini-2.5-flash` (OpenRouter proxy) | 0.15–0.4 / ad |
-| Gemini on a video (inline MP4 or YouTube link) | `google/gemini-2.5-flash` | 0.5–1.4 / ad |
+| Gemini on a text or image ad | `google/gemini-3.5-flash` (OpenRouter proxy) | ≈1.4–1.7 / ad |
+| Gemini on a carousel | `google/gemini-3.5-flash` | ≈2 / ad |
+| Gemini on a video (inline MP4 or YouTube link) | `google/gemini-3.5-flash` | ≈3.3 / ad (long videos more) |
+| Landing page: full-page screenshot + text + Gemini read | `apify:apify~screenshot-url`, `serper:scrape`, Gemini | ≈4.2 / page |
+| Landing page market takeaways | Claude Sonnet | ≈11 / write-up |
 | Gaps research (site + ≈60 searches + matrix + tagging) | ScrapeCreators, Exa, Serper, Claude Sonnet, Gemini | ≈40 / run |
 | Rebuild the matrix from the same comments | Claude Sonnet + Gemini | ≈8 |
 | Map 50 new ads into the matrix | Gemini | ≈1 |
 | One set of 3 ad concepts | Claude Sonnet | ≈3 |
 
-A first pull of 20 ads per platform for one brand is about 25 credits. A quiet daily pull is
+A first pull of 20 ads per platform for one brand is about 150 credits with Gemini 3.5 Flash,
+plus ≈4 per landing page those ads point to (most brands send ads to 5-20 pages; a page is
+analyzed once, not per ad). Thumbnails are free (ffmpeg in the app). A quiet daily pull is
 about 1 credit per brand. Meta is listed in full every day (only ACTIVE ads are listed, so a
 missing ad means it stopped); Google and LinkedIn stop at the first page with nothing new.
 
-Models: `VISION_MODEL` (default `google/gemini-2.5-flash`) and `WRITER_MODEL` (default
-`anthropic/claude-sonnet-5.5`). To change one, add it under `services.web.env` (and
+Models: `VISION_MODEL` (default `google/gemini-3.5-flash`) and `WRITER_MODEL` (default
+`anthropic/claude-sonnet-5.5`). `google/gemini-2.5-flash` is gone from OpenRouter (404). Gemini
+3.5 Flash is a thinking model, so it costs several times what 2.5 did; `google/gemini-3-flash-preview`
+also works and costs less. To change one, add it under `services.web.env` (and
 `jobs.daily-pull.env`) in `<skill-dir>/app/graphed.yaml`, run
 `graphed secrets set <NAME> --project <slug> --account <account_id>`, and deploy again.
 
@@ -215,7 +259,18 @@ skipped.
 ## Tool quirks (handled in the code)
 
 - **Storage presigned URLs** over 1 hour are rejected by the Graphed gateway. The UI uses
-  `/m/<key>`, which redirects to a fresh presigned URL each time.
+  `/m/<key>`. Grid thumbnails and brand logos are streamed by the app with a one-year immutable
+  cache (keys never change content). Originals and videos 302 to a presigned URL whose signing
+  time is rounded down to a 30-minute window, so the same file gets the same URL and the
+  browser cache keeps it.
+- **Grid thumbnails** are a 480px JPEG per creative (`<key>-t.jpg`: the image, the video
+  poster, or a frame at 0.5 s), stored with `thumb`, `w`, `h` in `ads.media`. Ads stored before
+  this release get them with `node cli.mjs thumbs`.
+- **Ad links carry tracking.** Landing page URLs drop `utm_*`, `fbclid`, `gclid`, `li_fat_id`,
+  `hsa_*`, unfilled `{{ad.id}}` macros and the like, unwrap `l.facebook.com/l.php?u=`, and skip
+  social, app store and link-shortener hosts. Lead-form ads have no link and no page.
+- **The Apify screenshot store** answers 502 now and then; the download retries 4 times. If the
+  screenshot still fails, the page is analyzed from its text alone.
 - **Gemini (AI Studio) caps a request at 20 MB.** Videos go inline as base64 (×1.33), so the
   inline limit is 14 MB. A bigger Meta video also stores its SD file for analysis.
 - **Google video ads are YouTube links.** Gemini takes them directly. Long or private ones fail

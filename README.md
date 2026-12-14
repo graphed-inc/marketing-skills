@@ -123,7 +123,7 @@ Each skill's description names the related skill to use instead, so your agent p
 </td>
 <td width="33%" valign="top">
 <a href="skills/ad-spy/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/ad-spy/thumbnails/dark.webp"><img src="skills/ad-spy/thumbnails/light.webp" alt="Ad spy" width="100%"></picture></a>
-<p><a href="skills/ad-spy/SKILL.md"><b>Ad spy</b></a><br>Deploys a competitor ad library that pulls Meta, Google and LinkedIn ads every day, plus a heat map of what your buyers say that no competitor ad says yet, with ad ideas for each gap.</p>
+<p><a href="skills/ad-spy/SKILL.md"><b>Ad spy</b></a><br>Deploys a competitor ad library that pulls Meta, Google and LinkedIn ads every day, grades every landing page those ads send traffic to, and maps what your buyers say that no competitor ad says yet, with ad ideas for each gap.</p>
 </td>
 <td width="33%" valign="top">
 <a href="skills/ai-video-editor/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/ai-video-editor/thumbnails/dark.webp"><img src="skills/ai-video-editor/thumbnails/light.webp" alt="AI video editor" width="100%"></picture></a>

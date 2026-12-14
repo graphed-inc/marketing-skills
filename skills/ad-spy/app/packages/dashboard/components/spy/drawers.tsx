@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "./api";
-import { Avatar, Chips, Platform } from "./bits";
+import { Avatar, Chips, MiniMedia, Platform } from "./bits";
 import { ago, dateLabel, platformName } from "./format";
 import { CloseIcon, ExternalIcon, StarIcon } from "./icons";
 import type { AdDetail, Brief, CellData, CellRef } from "./types";
@@ -14,6 +14,9 @@ const TABS = [
   ["details", "Details"],
 ] as const;
 
+// A link that opens this ad on any view: #/ad/<id>.
+export const adLink = (id: number) => `${location.origin}${location.pathname}#/ad/${id}`;
+
 function youtubeId(url: string | null): string | null {
   return url ? (url.match(/[?&]v=([\w-]{6,})/) || [])[1] || null : null;
 }
@@ -23,28 +26,40 @@ export function AdDrawer({
   back,
   onClose,
   onBack,
+  onOpenPage,
   onToast,
 }: {
   id: number;
   back?: { p: number; t: number };
   onClose: () => void;
   onBack?: () => void;
+  onOpenPage: (id: number) => void;
   onToast: (message: string) => void;
 }) {
   const [ad, setAd] = useState<AdDetail | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("analysis");
+  const [missing, setMissing] = useState("");
   useEffect(() => {
     let live = true;
-    api<AdDetail>(`/api/ads/${id}`).then((next) => { if (live) setAd(next); }).catch((error: Error) => onToast(error.message));
+    setAd(null);
+    setMissing("");
+    api<AdDetail>(`/api/ads/${id}`).then((next) => { if (live) setAd(next); }).catch((error: Error) => { if (live) setMissing(error.message || "Not found"); });
     return () => { live = false; };
-  }, [id, onToast]);
+  }, [id]);
 
   const video = youtubeId(ad?.youtube || null);
   return (
     <>
       <div className="ov show" onClick={onClose} />
       <div className="drawer show">
-        {!ad ? <div className="dr-head"><span className="spin" /></div> : (
+        {missing ? (
+          <div className="dr-head">
+            <b className="dr-name">Ad #{id}</b>
+            <span className="muted dr-meta">{missing}</span>
+            <div className="grow" />
+            <button className="btn btn-ghost btn-icon btn-sm" type="button" onClick={onClose}><CloseIcon /></button>
+          </div>
+        ) : !ad ? <div className="dr-head"><span className="spin" /></div> : (
           <>
             <div className="dr-head">
               {back && onBack ? <button className="btn btn-ghost btn-sm" type="button" onClick={onBack}>← Back</button> : null}
@@ -54,7 +69,11 @@ export function AdDrawer({
               {ad.active ? <span className="badge badge-live"><span className="dot" />Active</span> : <span className="badge badge-off">Inactive</span>}
               <span className="muted dr-meta">{dateLabel(ad.startedAt)} → {ad.active ? "today" : dateLabel(ad.endedAt)}{ad.days ? ` · ${ad.days} days` : ""}</span>
               <div className="grow" />
+              <button className="btn btn-ghost btn-sm" type="button" title="Copy a link to this ad" onClick={() => {
+                navigator.clipboard.writeText(adLink(ad.id)).then(() => onToast(`Copied link to ad #${ad.id}`)).catch(() => onToast("Could not copy"));
+              }}><code>#{ad.id}</code> Copy link</button>
               {ad.url ? <a className="btn btn-outline btn-sm" target="_blank" rel="noreferrer" href={ad.url}>Ad library <ExternalIcon /></a> : null}
+              {ad.landingPageId ? <button className="btn btn-outline btn-sm" type="button" onClick={() => ad.landingPageId && onOpenPage(ad.landingPageId)}>Landing page analysis</button> : null}
               {ad.link ? <a className="btn btn-outline btn-sm" target="_blank" rel="noreferrer" href={ad.link}>Landing page <ExternalIcon /></a> : null}
               <button className="btn btn-ghost btn-icon btn-sm" type="button" onClick={onClose}><CloseIcon /></button>
             </div>
@@ -62,7 +81,7 @@ export function AdDrawer({
               <div className="dr-media">
                 {video ? <iframe src={`https://www.youtube-nocookie.com/embed/${video}`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /> : ad.media.length ? ad.media.map((item) => (
                   <div key={item.url}>
-                    {item.kind === "video" ? <video controls playsInline preload="metadata" poster={item.poster || undefined} src={item.url} /> : <img src={item.url} alt="" />}
+                    {item.kind === "video" ? <video controls playsInline preload="none" poster={item.poster || undefined} src={item.url} /> : <img decoding="async" src={item.url} alt="" />}
                     {item.title ? <div className="cap">{item.title}</div> : null}
                   </div>
                 )) : (
@@ -168,6 +187,7 @@ function Details({ ad, onToast }: { ad: AdDetail; onToast: (message: string) => 
         <div className="k">Found</div><div>{dateLabel(ad.firstSeen)} · seen {ago(ad.lastSeen)}</div>
         <div className="k">Analyzed</div><div>{ad.analyzedAt ? `${dateLabel(ad.analyzedAt)} · ${Number(ad.credits).toFixed(2)} credits` : "–"}</div>
         <div className="k">Ad ID</div><div><code>{ad.id}</code></div>
+        <div className="k">Link</div><div className="break"><a href={adLink(ad.id)}>{adLink(ad.id)}</a></div>
       </div>
       <div className="mt16"><button className="btn btn-outline btn-sm" type="button" onClick={reanalyze(ad, onToast)}>Analyze again</button></div>
     </>
@@ -306,7 +326,7 @@ export function CellDrawer({
                   <div className="minis">
                     {data.ads.map((ad) => (
                       <div className="mini" key={ad.id} onClick={() => onOpenAd(ad.id)}>
-                        {ad.thumb ? <img loading="lazy" src={ad.thumb.poster || (ad.thumb.kind === "image" ? ad.thumb.url : "")} alt="" /> : <div className="fallback">{ad.body || ""}</div>}
+                        <MiniMedia ad={ad} />
                         <div className="tx"><b>{ad.brand}</b> <Platform id={ad.platform} /><br />{ad.reason || ad.hook || ""}</div>
                       </div>
                     ))}

@@ -7,6 +7,7 @@ import { ago, mondayKey, platformName } from "./format";
 import { ExternalIcon, GearIcon, PlayIcon, PlusIcon, RefreshIcon, SearchIcon, StarIcon } from "./icons";
 import type { AdCard, Brand, BrandStats, Filters } from "./types";
 
+const PAGE = 24;
 const FORMATS = ["video", "image", "carousel", "text"];
 const SORTS: [string, string][] = [
   ["newest", "Newest launched"],
@@ -31,33 +32,26 @@ function bars(rows: { k: string; n: number }[]) {
   ));
 }
 
+// Grid cards show only the small JPEG thumbnail (thumb.src), sized by width / height so the
+// columns do not jump while images load. No <video> in the grid until the pointer is over it.
 function CardMedia({ ad }: { ad: AdCard }) {
   const [hover, setHover] = useState(false);
   const thumb = ad.thumb;
-  if (thumb && (thumb.kind === "image" || thumb.poster)) {
-    const src = thumb.kind === "video" ? thumb.poster || thumb.url : thumb.url;
-    return (
-      <div
-        className="media"
-        onMouseEnter={() => thumb.kind === "video" && setHover(true)}
-        onMouseLeave={() => setHover(false)}
-      >
-        <img loading="lazy" src={src || ""} alt="" />
-        {hover && thumb.kind === "video" ? <video className="preview" muted playsInline loop autoPlay src={thumb.url} /> : null}
-        {thumb.kind === "video" || ad.youtube ? <span className="play"><PlayIcon />Video</span> : null}
-        {ad.mediaCount > 1 ? <span className="multi">1 / {ad.mediaCount}</span> : null}
-      </div>
-    );
-  }
-  if (thumb?.kind === "video") {
-    return (
-      <div className="media">
-        <video muted playsInline preload="metadata" src={`${thumb.url}#t=0.5`} />
-        <span className="play"><PlayIcon />Video</span>
-      </div>
-    );
-  }
-  return <div className="textad">{ad.body || ad.headline || "Text ad"}</div>;
+  if (!thumb) return <div className="textad">{ad.body || ad.headline || "Text ad"}</div>;
+  const isVideo = thumb.kind === "video";
+  const preview = isVideo ? thumb.preview || thumb.url : null;
+  return (
+    <div
+      className={`media ${thumb.src ? "" : "novid"}`.trim()}
+      onMouseEnter={() => preview && setHover(true)}
+      onMouseLeave={() => setHover(false)}
+    >
+      {thumb.src ? <img loading="lazy" decoding="async" width={thumb.w || undefined} height={thumb.h || undefined} src={thumb.src} alt="" /> : null}
+      {hover && preview ? <video className="preview" muted playsInline loop autoPlay src={preview} /> : null}
+      {isVideo || ad.youtube ? <span className="play"><PlayIcon />Video</span> : null}
+      {ad.mediaCount > 1 ? <span className="multi">1 / {ad.mediaCount}</span> : null}
+    </div>
+  );
 }
 
 function AdCardView({ ad, onOpen }: { ad: AdCard; onOpen: (id: number) => void }) {
@@ -193,6 +187,7 @@ export function Library({
   styles,
   brands,
   reloadKey,
+  queued,
   onFilters,
   onOpen,
   onAdd,
@@ -205,6 +200,7 @@ export function Library({
   styles: string[];
   brands: Brand[];
   reloadKey: number;
+  queued: number;
   onFilters: (next: Filters) => void;
   onOpen: (id: number) => void;
   onAdd: () => void;
@@ -214,9 +210,18 @@ export function Library({
   const [ads, setAds] = useState<AdCard[]>([]);
   const [total, setTotal] = useState(0);
   const ticket = useRef(0);
+  const busy = useRef(false);
   const query = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const sentinel = useRef<HTMLDivElement | null>(null);
+  const live = useRef({ ads, total, filters });
+  live.current = { ads, total, filters };
 
-  async function load(next: Filters, append = false) {
+  // 24 cards a page; more load as the user scrolls. keep = reload as many cards as are on screen
+  // now (the background refresh), 200 a request, so the list does not shrink under the user.
+  async function load(next: Filters, { append = false, keep = false } = {}) {
+    if (append && busy.current) return;
+    const current = live.current.ads;
     const id = ++ticket.current;
     const params = new URLSearchParams();
     for (const key of ["platform", "format", "status", "style", "sort", "q"] as const) {
@@ -227,19 +232,69 @@ export function Library({
       params.set("new", "7");
       if (!next.sort || next.sort === "newest") params.set("sort", "found");
     }
-    params.set("offset", append ? String(ads.length) : "0");
-    params.set("limit", "60");
-    const result = await api<{ ads: AdCard[]; total: number }>(`/api/ads?${params}`);
+    const want = keep ? Math.max(PAGE, current.length) : PAGE;
+    const got: AdCard[] = [];
+    let all = 0;
+    busy.current = append;
+    try {
+      for (let offset = append ? current.length : 0; got.length < want;) {
+        params.set("offset", String(offset));
+        params.set("limit", String(Math.min(200, want - got.length)));
+        const result = await api<{ ads: AdCard[]; total: number }>(`/api/ads?${params}`);
+        if (id !== ticket.current) return; // a newer filter or search answered first
+        got.push(...result.ads);
+        all = result.total;
+        offset += result.ads.length;
+        if (!result.ads.length || offset >= all) break;
+      }
+    } finally {
+      busy.current = false;
+    }
     if (id !== ticket.current) return;
-    setAds((current) => append ? current.concat(result.ads) : result.ads);
-    setTotal(result.total);
+    setAds((list) => append ? list.concat(got) : got);
+    setTotal(all);
   }
 
   useEffect(() => {
     load(filters).catch(() => {});
-    // Reload when the route, filters, or a finished pull changes. Search debounce calls load itself.
+    // Reload when the route or filters change. Search debounce calls onFilters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, brand?.id, filters.platform, filters.format, filters.status, filters.style, filters.sort, filters.q, reloadKey]);
+  }, [view, brand?.id, filters.platform, filters.format, filters.status, filters.style, filters.sort, filters.q]);
+
+  // New ads, or a pull starting or ending: reload the same number of cards.
+  const firstReload = useRef(true);
+  useEffect(() => {
+    if (firstReload.current) { firstReload.current = false; return; }
+    load(filters, { keep: true }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reloadKey]);
+
+  // Analysis progress only: update the cards that changed in place. Images stay as they are.
+  useEffect(() => {
+    const ids = live.current.ads.filter((ad) => ad.analysis !== "done" && ad.analysis !== "error").map((ad) => ad.id).slice(0, 200);
+    if (!ids.length) return;
+    let alive = true;
+    api<{ ads: AdCard[] }>(`/api/ads?ids=${ids.join(",")}&limit=200`).then((result) => {
+      if (!alive) return;
+      const fresh = new Map(result.ads.map((ad) => [ad.id, ad]));
+      setAds((list) => list.map((ad) => fresh.get(ad.id) || ad));
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [queued]);
+
+  // Load the next page when the sentinel comes within 800px of the bottom of the scroll area.
+  useEffect(() => {
+    const target = sentinel.current;
+    if (!target) return;
+    const observer = new IntersectionObserver((entries) => {
+      const { ads: list, total: all, filters: current } = live.current;
+      if (entries.some((entry) => entry.isIntersecting) && list.length < all) load(current, { append: true }).catch(() => {});
+    }, { root: scroller.current, rootMargin: "800px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+    // Re-observe after every page: if the sentinel is still on screen, the observer fires again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ads.length, total, view, brand?.id]);
 
   const title = view === "new" ? "New this week" : brand ? brand.name : "All ads";
   return (
@@ -261,7 +316,7 @@ export function Library({
           />
         </div>
       </div>
-      <div className="scroll">
+      <div className="scroll" ref={scroller}>
         <div className="wrap">
           {brand ? <BrandHead brand={brand} onPull={() => onPull(brand)} onEdit={() => onEdit(brand)} /> : null}
           <div className="filters">
@@ -300,7 +355,9 @@ export function Library({
           ) : (
             <>
               <div className="grid">{ads.map((ad) => <AdCardView key={ad.id} ad={ad} onOpen={onOpen} />)}</div>
-              {ads.length < total ? <div className="more"><button className="btn btn-outline" type="button" onClick={() => load(filters, true)}>Load more</button></div> : null}
+              <div className={`more ${ads.length < total ? "" : "done"}`.trim()} ref={sentinel}>
+                <button className="btn btn-outline" type="button" onClick={() => load(filters, { append: true }).catch(() => {})}>Load more</button>
+              </div>
             </>
           )}
         </div>

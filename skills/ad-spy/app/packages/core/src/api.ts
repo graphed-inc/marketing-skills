@@ -12,19 +12,34 @@ import { createMarket, runMarket } from "./research";
 import { currentMarket, matrix, cell, startBrief, brief } from "./gaps";
 import { urlFor, localPath, storageMode, presign, isRemote } from "./storage";
 import { agentPrompt } from "./prompt";
+import { pagesOverview, pageDetail, requeuePages, writeReport, reportRunning } from "./landing";
 
 const HEADERS = { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" };
 const json = (code: number, body: unknown) => Response.json(body, { status: code, headers: HEADERS });
 
 const MIME = { mp4: "video/mp4", jpg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
 
-// /m/<key>: stored ad media. Remote → 302 to a fresh presigned URL (max 1 hour). Local → the file.
+// /m/<key>: stored ad media. Keys never change content.
+// Small files (grid thumbnails "-t.jpg", brand logos) are streamed by the app with a one-year
+// immutable cache: the browser fetches each one once, ever. Big files (originals, videos) get a
+// 302 to a presigned URL; presign() keeps that URL the same for a 30-minute window, so the
+// redirect may be cached for 25 minutes and the file behind it is cached by the browser too.
+const SMALL = (key) => /-t\.jpg$/.test(key) || /^brands\/\d+\/logo\./.test(key);
+const MEDIA_CACHE = "public, max-age=31536000, immutable";
 async function media(key: string): Promise<Response> {
-  if (!/^(ads|brands)\//.test(key) || key.includes("..")) return new Response(null, { status: 404 });
-  if (isRemote()) return new Response(null, { status: 302, headers: { location: presign(key, 3600), "cache-control": "private, max-age=3000" } });
+  if (!/^(ads|brands|pages)\//.test(key) || key.includes("..")) return new Response(null, { status: 404 });
+  const type = MIME[key.split(".").pop()] || "application/octet-stream";
+  if (isRemote()) {
+    if (SMALL(key)) {
+      const r = await fetch(presign(key)).catch(() => null);
+      if (!r || !r.ok) return new Response(null, { status: r?.status === 404 ? 404 : 502 });
+      return new Response(r.body, { headers: { "content-type": type, "cache-control": MEDIA_CACHE, ...(r.headers.get("content-length") ? { "content-length": r.headers.get("content-length") } : {}) } });
+    }
+    return new Response(null, { status: 302, headers: { location: presign(key, 3600), "cache-control": "private, max-age=1500" } });
+  }
   const f = localPath(key);
   if (!f || !existsSync(f)) return new Response(null, { status: 404 });
-  return new Response(await readFile(f), { headers: { "content-type": MIME[f.split(".").pop()] || "application/octet-stream" } });
+  return new Response(await readFile(f), { headers: { "content-type": type, "cache-control": MEDIA_CACHE } });
 }
 
 // ───────────── shaping ─────────────
@@ -32,13 +47,24 @@ async function media(key: string): Promise<Response> {
 async function mediaOut(media) {
   return Promise.all((media || []).map(async (m) => ({
     kind: m.kind, type: m.type, title: m.title || null, youtube: m.youtube || null,
-    url: await urlFor(m.key), poster: m.poster ? await urlFor(m.poster) : null,
+    url: await urlFor(m.key), poster: m.poster ? await urlFor(m.poster) : m.thumb ? await urlFor(m.thumb) : null,
+    thumb: m.thumb ? await urlFor(m.thumb) : null, w: m.w || null, h: m.h || null,
   })));
 }
 
 const CARD_COLS = `a.id, a.brand_id, a.platform, a.external_id, a.url, a.format, a.is_active, a.started_at, a.ended_at, a.days_running,
   a.headline, a.body, a.cta, a.landing_domain, a.placements, a.media, a.youtube_url, a.analysis_status, a.hook, a.summary,
   a.creative_style, a.hook_type, a.tags, a.variants, a.first_seen_at, b.name brand_name, b.logo_key`;
+
+// Grid card media. src = what the card shows (the small JPEG; before backfill, the poster or the
+// original image). url = the full file, preview = the smaller video for hover, w/h = src size.
+function thumbOut(m) {
+  const src = m.thumb || m.poster || (m.kind === "image" ? m.key : null);
+  return {
+    kind: m.kind, url: urlFor(m.key), src: src ? urlFor(src) : null, poster: m.poster ? urlFor(m.poster) : null,
+    preview: m.kind === "video" ? urlFor(m.sd || m.key) : null, w: m.thumb ? m.w || null : null, h: m.thumb ? m.h || null : null,
+  };
+}
 
 async function cardOut(a) {
   const m = (a.media || [])[0];
@@ -48,7 +74,7 @@ async function cardOut(a) {
     days: a.days_running, headline: a.headline, body: a.body, cta: a.cta, domain: a.landing_domain, placements: a.placements || [],
     youtube: a.youtube_url, analysis: a.analysis_status, hook: a.hook, summary: a.summary, style: a.creative_style,
     hookType: a.hook_type, tags: a.tags || [], variants: a.variants, firstSeen: a.first_seen_at, mediaCount: (a.media || []).length,
-    thumb: m ? { kind: m.kind, url: await urlFor(m.key), poster: m.poster ? await urlFor(m.poster) : null } : null,
+    thumb: m ? thumbOut(m) : null,
   };
 }
 
@@ -69,6 +95,7 @@ async function listAds(p) {
   if (p.get("status") === "active") where.push("a.is_active");
   if (p.get("status") === "inactive") where.push("NOT a.is_active");
   if (p.get("new")) add("a.first_seen_at > now() - ($? || ' days')::interval", String(Number(p.get("new")) || 7));
+  if (p.get("landing")) add("a.landing_page_id = $?", Number(p.get("landing")));
   if (p.get("ids")) add("a.id = ANY($?::bigint[])", p.get("ids").split(",").map(Number).filter(Boolean));
   if (p.get("q")) {
     add(`concat_ws(' ', a.headline, a.body, a.transcript, a.hook, a.summary, a.angle, a.offer, a.on_screen_text,
@@ -96,7 +123,7 @@ async function adDetail(id) {
     audience: a.target_audience, emotions: a.emotions || [], pains: a.pain_points || [], benefits: a.benefits || [],
     language: a.language, duration: a.duration_seconds, analyzedAt: a.analyzed_at, analysisError: a.analysis_error,
     credits: a.credits, extra: a.analysis ? { speaker: a.analysis.speaker, people: a.analysis.people_on_screen, productShown: a.analysis.product_shown } : null,
-    poster: raw._poster || null,
+    poster: raw._poster || null, landingPageId: a.landing_page_id || null,
     regions: (detail.creativeRegions || []).map((r) => r.regionName).slice(0, 30),
     targeting: raw.targeting || null,
   };
@@ -140,7 +167,9 @@ async function state() {
       (SELECT count(*) FROM ads WHERE analysis_status IN ('queued','running'))::int queued,
       (SELECT count(*) FROM ads WHERE analysis_status = 'error')::int errors,
       (SELECT coalesce(sum(credits),0) FROM pulls)::float + (SELECT coalesce(sum(credits),0) FROM ads)::float
-        + (SELECT coalesce(sum(credits),0) FROM markets)::float credits,
+        + (SELECT coalesce(sum(credits),0) FROM markets)::float + (SELECT coalesce(sum(credits),0) FROM landing_pages)::float
+        + (SELECT coalesce(sum(credits),0) FROM lp_reports)::float credits,
+      (SELECT count(*) FROM landing_pages)::int pages,
       (SELECT max(finished_at) FROM pulls) last_pull`);
   const styles = await q("SELECT creative_style k, count(*)::int n FROM ads WHERE creative_style IS NOT NULL GROUP BY 1 ORDER BY 2 DESC");
   const m = await currentMarket();
@@ -249,6 +278,22 @@ export async function handleApi(method: string, url: URL, body: any): Promise<Re
     return json(200, { id: await startBrief(m.id, Number(p), Number(t)) });
   }
   if (method === "GET" && (r = m(/^\/api\/briefs\/(\d+)$/))) return json(200, await brief(Number(r[1])));
+
+  if (method === "GET" && url.pathname === "/api/pages") return json(200, await pagesOverview(url.searchParams));
+  if (method === "GET" && (r = m(/^\/api\/pages\/(\d+)$/))) {
+    const p = await pageDetail(Number(r[1]));
+    return p ? json(200, p) : json(404, { error: "not found" });
+  }
+  if (method === "POST" && (r = m(/^\/api\/pages\/(\d+)\/reanalyze$/))) {
+    const queued = await requeuePages("id = $1", [Number(r[1])]);
+    return json(200, { ok: true, queued: queued.length > 0 });
+  }
+  if (method === "POST" && url.pathname === "/api/pages/retry") return json(200, { queued: (await requeuePages()).length });
+  if (method === "POST" && url.pathname === "/api/pages/report") {
+    if (reportRunning()) return json(200, { started: false });
+    bg(writeReport({ log: console.log }));
+    return json(200, { started: true });
+  }
 
   if (method === "GET" && url.pathname.startsWith("/m/")) return media(decodeURIComponent(url.pathname.slice(3)));
   if (url.pathname === "/api/agent-prompt") return json(200, { prompt: agentPrompt() });

@@ -10,10 +10,12 @@
 //   node cli.mjs sql "<select …>" [--key out/x.json]   read-only SQL (for coding agents)
 //   node cli.mjs export-market <file>  write the current market (research + matrix + tags) to a JSON file
 //   node cli.mjs import-market <key>   load that JSON from project storage, then map this instance's ads into it
+//   node cli.mjs pages [--run] [--limit n] [--retry]  landing pages: link ads, show status; --run analyzes queued pages
+//   node cli.mjs pages-report          write the landing page market takeaways (Sonnet)
 //   node cli.mjs add <name> [--fb <pageId>] [--google <domain>] [--google-id <AR…>] [--linkedin <companyId>] [--max 150]
 import { q, one, pool } from "./db/sql";
 import { migrate } from "./db/migrate";
-import { pullAll, pullBrand } from "./pull";
+import { pullAll, pullBrand, backfillThumbs } from "./pull";
 import { drain } from "./analyze";
 import { findBrand } from "./sources";
 import { createMarket, runMarket, tagAds } from "./research";
@@ -21,6 +23,7 @@ import { currentMarket, matrix } from "./gaps";
 import { get, put } from "./storage";
 import { withTx } from "./db/sql";
 import { writeFileSync } from "node:fs";
+import { syncPages, drainPages, requeuePages, writeReport } from "./landing";
 
 const [cmd, ...args] = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined; };
@@ -54,6 +57,18 @@ try {
     log(`analyzed ${await drain({ log })} ads`);
     const m = await currentMarket();
     if (m && m.status === "done") log(`mapped ${await tagAds(m.id, log)} ads into the persona matrix`);
+    log(`landing pages: ${await syncPages({ log })} new`);
+    log(`analyzed ${await drainPages({ log })} landing pages`);
+  } else if (cmd === "pages") {
+    log(`${await syncPages({ log })} new landing pages`);
+    if (args.includes("--retry")) log(`requeued ${(await requeuePages()).length} failed pages`);
+    if (args.includes("--run")) log(`analyzed ${await drainPages({ log, limit: Number(flag("limit")) || Infinity })} landing pages`);
+    console.table(await q(`SELECT p.id, b.name brand, left(p.url, 70) url, p.status, p.page_type, p.score, p.message_match match,
+        (SELECT count(*) FROM ads a WHERE a.landing_page_id = p.id)::int ads, round(p.credits::numeric, 2)::float credits, left(p.error, 60) error
+      FROM landing_pages p JOIN brands b ON b.id = p.brand_id ORDER BY b.name, ads DESC`));
+  } else if (cmd === "pages-report") {
+    const id = await writeReport({ log });
+    console.log(JSON.stringify((await one("SELECT status, error, content FROM lp_reports WHERE id = $1", [id])), null, 1));
   } else if (cmd === "research") {
     // node cli.mjs research <business url>   |   node cli.mjs research --from matrix
     const id = flag("from") ? (await currentMarket()).id : await createMarket(args[0]);
@@ -113,6 +128,9 @@ try {
     const b = await brandOf(args[0]);
     log(JSON.stringify(await pullBrand(b.id, { log })));
     log(`analyzed ${await drain({ log })} ads`);
+  } else if (cmd === "thumbs") {
+    // Grid thumbnails for ads stored before they existed. Free. --brand <id>, --limit <n>.
+    log(JSON.stringify(await backfillThumbs({ brand: flag("brand") || null, limit: Number(flag("limit")) || 100000, log })));
   } else if (cmd === "analyze") {
     log(`analyzed ${await drain({ log, limit: Number(flag("limit")) || Infinity })} ads`);
   } else if (cmd === "status") {
@@ -127,7 +145,7 @@ try {
       [name, flag("fb") || null, flag("google") || null, flag("google-id") || null, flag("linkedin") || null, flag("max") ? Number(flag("max")) : null]);
     log(`brand ${r.id} added; run: node cli.mjs pull ${r.id}`);
   } else {
-    console.log("commands: daily | pull <brand> | analyze | status | find <name> | add <name> --fb … --google … --linkedin …");
+    console.log("commands: daily | pull <brand> | analyze | thumbs [--brand <id>] | pages [--run] | pages-report | status | find <name> | add <name> --fb … --google … --linkedin …");
   }
 } finally {
   await new Promise((r) => setTimeout(r, 2500)); // let `graphed exec` stream the last log lines

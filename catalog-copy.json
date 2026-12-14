@@ -97,7 +97,7 @@
     "title": "Ad spy",
     "outcome": "Spy on competitor ads",
     "detail": "See what they run and the gaps they leave.",
-    "summary": "Deploys a competitor ad library that pulls Meta, Google and LinkedIn ads every day, plus a heat map of what your buyers say that no competitor ad says yet, with ad ideas for each gap.",
+    "summary": "Deploys a competitor ad library that pulls Meta, Google and LinkedIn ads every day, grades every landing page those ads send traffic to, and maps what your buyers say that no competitor ad says yet, with ad ideas for each gap.",
     "themes": ["Ads", "Creative"]
   },
   "ai-video-editor": {

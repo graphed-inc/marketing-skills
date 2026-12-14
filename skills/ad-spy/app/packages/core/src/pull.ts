@@ -3,7 +3,7 @@
 // save rows in Postgres and queue each new ad for Gemini analysis.
 import { q, one, pool } from "./db/sql";
 import { PLATFORMS, normalizeFacebook, normalizeGoogle, normalizeLinkedin } from "./sources";
-import { copyUrl } from "./storage";
+import { copyUrl, makeThumb, inputFor, get } from "./storage";
 import { lanes } from "./tools";
 
 const GEMINI_INLINE_MAX = 14 * 1024 * 1024; // base64 grows ×1.33; Gemini (AI Studio) caps a request at 20 MB
@@ -20,10 +20,18 @@ async function storeMedia(ad, { timeoutMs } = {}) {
       const item = { kind: m.kind, key: file.key, type: file.type, bytes: file.bytes };
       if (m.title) item.title = m.title;
       if (m.youtube) item.youtube = m.youtube;
+      let posterBody = null;
       if (m.kind === "video" && m.poster) {
         const p = await copyUrl(m.poster, `${base}/${i}-poster`, { timeoutMs }).catch(() => null);
-        if (p) item.poster = p.key;
+        if (p) { item.poster = p.key; posterBody = p.body; }
       }
+      // Small JPEG for the library grid: the image, the video poster, or a frame of the video.
+      // makeThumb returns null when ffmpeg is missing or cannot read the file; the grid then
+      // falls back to the original.
+      const t = m.kind === "video" && !posterBody
+        ? await makeThumb({ input: inputFor(file.key), video: true }, `${base}/${i}`)
+        : await makeThumb(posterBody || file.body, `${base}/${i}`);
+      if (t) { item.thumb = t.key; item.w = t.w; item.h = t.h; }
       // Gemini takes the video inline (base64); keep a small copy when the HD file is big.
       if (m.kind === "video" && file.bytes > GEMINI_INLINE_MAX && m.sd && m.sd !== m.src) {
         const sd = await copyUrl(m.sd, `${base}/${i}-sd`, { timeoutMs }).catch(() => null);
@@ -247,4 +255,32 @@ export async function pullAll({ log = console.log } = {}) {
   const out = {};
   for (const b of brands) out[b.name] = await pullBrand(b.id, { log });
   return out;
+}
+
+// Backfill thumbnails for ads stored before thumbnails existed (`node cli.mjs thumbs`).
+// Reads each stored file once and writes <key>-t.jpg; free (no Graphed Tools calls).
+export async function backfillThumbs({ brand = null, limit = 100000, log = (_m) => {} } = {}) {
+  const rows = await q(`SELECT id, media FROM ads
+    WHERE jsonb_array_length(media) > 0
+      AND EXISTS (SELECT 1 FROM jsonb_array_elements(media) x WHERE x->>'thumb' IS NULL AND x->>'kind' IN ('image', 'video'))
+      ${brand ? "AND brand_id = $2" : ""}
+    ORDER BY brand_id, id LIMIT $1`, brand ? [limit, Number(brand)] : [limit]);
+  let made = 0, failed = 0, done = 0;
+  await lanes(rows, 4, async (a) => {
+    const media = a.media || [];
+    let changed = false;
+    for (const m of media) {
+      if (m.thumb || !["image", "video"].includes(m.kind) || !m.key) continue;
+      const base = m.key.replace(/\.[a-z0-9]+$/i, "");
+      let t = null;
+      try {
+        if (m.kind === "video" && !m.poster) t = await makeThumb({ input: inputFor(m.key), video: true }, base);
+        else t = await makeThumb(await get(m.poster || m.key), base);
+      } catch { t = null; }
+      if (t) { m.thumb = t.key; m.w = t.w; m.h = t.h; made++; changed = true; } else failed++;
+    }
+    if (changed) await pool.query("UPDATE ads SET media = $2 WHERE id = $1", [a.id, JSON.stringify(media)]);
+    if (++done % 25 === 0) log(`${done}/${rows.length} ads, ${made} thumbnails, ${failed} failed`);
+  });
+  return { ads: rows.length, made, failed };
 }
