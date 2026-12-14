@@ -1,0 +1,13 @@
+{
+  "name": "marketing-skills",
+  "description": "Marketing skills for Claude Code, Codex and AI agents: SEO, AI search (GEO / AEO), Google and Meta ads, cold email, lead enrichment, UGC video and more",
+  "version": "1.0.0",
+  "author": {
+    "name": "Graphed",
+    "url": "https://www.graphed.com"
+  },
+  "homepage": "https://www.graphed.com/skills",
+  "repository": "https://github.com/graphed-inc/marketing-skills",
+  "license": "MIT",
+  "skills": "./skills/"
+}
