@@ -1,0 +1,97 @@
+{
+  "_about": "Who is selling. Every prompt, play, brief line, proof match and site-visit rule reads the company facts from here, so the app works for any B2B company. Edit this file, then redeploy. Keys starting with _ are notes.",
+  "name": "",
+  "site": "",
+  "_domains": "Your own domains. Contacts, visits and signups on these are internal (never prospects).",
+  "domains": [],
+  "_app_hosts": "Hosts of your logged-in product. Visits there count as product use, not website intent.",
+  "app_hosts": [],
+  "_internal_hosts": "Hosts whose traffic is your own team (staging, admin, previews). Regexes are allowed.",
+  "internal_hosts": [],
+  "one_liner": "",
+  "_category": "What the buyer is solving, in a few words. Used in lines like 'What they use for <category>'.",
+  "category": "",
+  "_product_noun": "What you sell, as a reps would say it (\"a tool for X\").",
+  "product_noun": "",
+  "icp": [],
+  "_buyer_titles": "Titles that usually own the decision, best first.",
+  "buyer_titles": [],
+  "_best_fit_bands": "Annual revenue bands (USD) where you win most, per segment (ecommerce | saas | b2b). Accounts inside a band win ties on /top. Empty = no size preference.",
+  "best_fit_bands": [],
+  "_competitors": "Vendors a prospect could use instead. key = slug stored on accounts; domains are never prospects; aliases help match call notes and site scans (case-insensitive words).",
+  "competitors": [],
+  "_alternatives": "Non-vendor options a prospect can choose instead of you. manual and in_house are always understood.",
+  "alternatives": [
+    {
+      "key": "manual",
+      "name": "Doing it by hand"
+    },
+    {
+      "key": "in_house",
+      "name": "An in-house team"
+    },
+    {
+      "key": "agency",
+      "name": "An agency or freelancer"
+    }
+  ],
+  "_pain_points": "The pains you solve. tag must be one of the fixed pain tags (cost, support, manual_work, team_capacity, reporting, data_quality, integration_sync, results, speed, tool_sprawl, onboarding, growth). The text tells the model what that pain sounds like for your buyers.",
+  "pain_points": [],
+  "_value_props": "Approved claims. Openers and briefs may only claim these, in their own words.",
+  "value_props": [],
+  "_offers": "Approved offers a rep can make in a first touch.",
+  "offers": [],
+  "_opener_rules": "Extra rules for model-written openers, on top of the built-in style rules.",
+  "opener_rules": [
+    "Never promise a specific revenue or ROI number."
+  ],
+  "_banned_phrases": "Regexes (case-insensitive) a written opener must not match, on top of the built-in list.",
+  "banned_phrases": [
+    "\\bgame[- ]?changer\\b",
+    "\\bsupercharge\\b"
+  ],
+  "_proof": "Public customer stories a rep may name. segment: ecommerce | saas | b2b. subsegments match the account's sub-segment; left_tool = a competitor or alternative key they switched from; pains = pain tags it speaks to; case_study = a full public story (stronger than a logo).",
+  "proof": [],
+  "_site_paths": "Regexes on the path of your own website, used to classify visits (website intent) and pick what a visitor was reading. Leave a class empty to never match it.",
+  "site_paths": {
+    "compare_ad": "^/ads/.*(comparison|compare|pricing|price|alternative|vs-)",
+    "ad": "^/ads/",
+    "pricing": "^/pricing\\b|/pricing",
+    "demo": "^/(book-a-demo|demo|contact|thank-?you)\\b",
+    "signup": "^/(sign-?up|register|get-started|start)\\b",
+    "compare": "^/(compare|vs|alternatives?)\\b|-alternative|-vs-",
+    "product": "^/(product|platform|agents?|how-it-works|features|integrations|security|faq)\\b",
+    "customers": "^/(customers?|case-studies|testimonials)\\b",
+    "tools": "calculator|checker|grader|audit|template",
+    "content": "^/(blog|guides?|resources|learn|page)\\b"
+  },
+  "_app_paths": "Regex on a path that only exists inside your product (for when the app and the site share a host or tracking project).",
+  "app_paths": "^/(app|dashboard|settings|account|login|signin|sign-in|onboarding)\\b",
+  "_topics": "What a visitor was reading, by path regex, first match wins. {1} is replaced by the first capture group with - turned into spaces.",
+  "topics": [],
+  "_example_competitor": {
+    "key": "rivalco",
+    "name": "RivalCo",
+    "domains": [
+      "rivalco.example"
+    ],
+    "aliases": [
+      "rival co"
+    ]
+  },
+  "_example_proof": {
+    "key": "acme",
+    "name": "Acme",
+    "domain": "acme.example",
+    "url": "https://www.your-site.example/customers/acme",
+    "line": "Acme cut reporting time from a day to an hour.",
+    "segment": "saas",
+    "subsegments": [],
+    "revenue_usd": null,
+    "left_tool": "manual",
+    "pains": [
+      "reporting"
+    ],
+    "case_study": true
+  }
+}

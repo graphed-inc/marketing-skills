@@ -1,0 +1,17 @@
+{
+  "target": "example.com",
+  "tool": "dataforseo:google_ads.keywords_for_site.live",
+  "location_code": 2840,
+  "language_code": "en",
+  "notes": "Made-up example (a fictional coffee subscription on example.com) that shows the file's shape only; the numbers are invented. Make your own with `google-ads/jobs/google-ads-seed.ts --target <your domain>` and review it with the user before --apply.",
+  "result_count": 6,
+  "filtered_count": 6,
+  "keywords": [
+    { "term": "coffee subscription", "searchVolume": 9900, "cpc": 2.4, "competition": "HIGH", "source": "site" },
+    { "term": "monthly coffee delivery", "searchVolume": 1600, "cpc": 2.1, "competition": "MEDIUM", "source": "site" },
+    { "term": "whole bean coffee subscription", "searchVolume": 880, "cpc": 1.9, "competition": "MEDIUM", "source": "site" },
+    { "term": "coffee gift subscription", "searchVolume": 720, "cpc": 1.7, "competition": "MEDIUM", "source": "site" },
+    { "term": "decaf coffee subscription", "searchVolume": 320, "cpc": 1.5, "competition": "LOW", "source": "site" },
+    { "term": "office coffee delivery", "searchVolume": 260, "cpc": 3.2, "competition": "LOW", "source": "site" }
+  ]
+}

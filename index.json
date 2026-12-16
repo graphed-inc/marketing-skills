@@ -229,6 +229,26 @@
         "light": "thumbnails/light.webp",
         "dark": "thumbnails/dark.webp"
       }
+    },
+    {
+      "name": "ai-ad-manager",
+      "version": "0.1.0",
+      "path": "skills/ai-ad-manager",
+      "summary": "Deploy a hosted ad manager for Meta and Google Ads: spend and results from the warehouse next to the HubSpot pipeline each channel brought in, a creative library with an AI editor, launch approvals before anything goes live, a daily pause engine for losing Meta ads, Google Ads alerts and negative-keyword proposals, and a Google Ads Testers → Winners agent. Writes to the ad accounts are off until the user arms them with their own keys",
+      "thumbnails": {
+        "light": "thumbnails/light.webp",
+        "dark": "thumbnails/dark.webp"
+      }
+    },
+    {
+      "name": "tam-database",
+      "version": "0.1.0",
+      "path": "skills/tam-database",
+      "summary": "Deploy a shared account database for a sales team: import the TAM list, one account per domain with the source and date of every value, HubSpot lifecycle, owner and last contacted from the warehouse (customers and open deals hidden by default), plays and a ranked list of accounts to work now, briefs and opening lines from the company's approved claims, budget-capped enrichment through Graphed Tools after a dry run and an approval, and a read-only API with scoped keys for agents",
+      "thumbnails": {
+        "light": "thumbnails/light.webp",
+        "dark": "thumbnails/dark.webp"
+      }
     }
   ]
 }

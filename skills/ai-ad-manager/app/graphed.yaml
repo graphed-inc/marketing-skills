@@ -1,0 +1,61 @@
+slug: ai-ad-manager
+name: AI Ad Manager
+
+# One web service: Meta + Google Ads dashboard from the Graphed warehouse, HubSpot
+# pipeline attribution, creative library + editor, launch approvals, Google Ads
+# agent pages. Every account-specific value lives in clients/sources.json and
+# clients/google-ads/*.json. GRAPHED_WAREHOUSE_URL, GRAPHED_TOKEN, DATABASE_URL and
+# storage credentials are injected by the platform.
+#
+# WRITES ARE OFF. Live actions reach Meta Ads and Google Ads through Graphed connections: sign in from the app's
+# Connections page (no secrets to declare here). Every write still waits for the locks below.
+# Without a connection, or for a Meta ad set spend cap (the one thing the Meta connection cannot set), set the
+# platform's own secrets with `graphed secrets set`, add them to env below, and redeploy:
+#   Meta:       META_ACCESS_TOKEN, META_AD_ACCOUNT_ID, META_APP_ID, META_APP_SECRET,
+#               META_IG_ACTOR_ID, then ACTUATOR_LIVE=true (lock 1), PAUSER_LIVE=true (lock 2)
+#   Google Ads: GOOGLE_ADS_SA_JSON_B64 + GOOGLE_ADS_IMPERSONATE_EMAIL (or CLIENT_ID /
+#               CLIENT_SECRET / REFRESH_TOKEN), GOOGLE_ADS_DEVELOPER_TOKEN,
+#               GOOGLE_ADS_LOGIN_CUSTOMER_ID, GOOGLE_ADS_CUSTOMER_ID, GOOGLE_ADS_API_VERSION
+#   Reddit Ads: REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET, REDDIT_REDIRECT_URI,
+#               REDDIT_AD_ACCOUNT_ID, TOKEN_KEY (encrypts the stored Reddit tokens)
+# Keyword research uses Graphed Tools DataForSEO (no key needed).
+services:
+  web:
+    command: npm start
+    port: 3000
+    healthcheck: /health
+    # Private behind the Graphed login except the Reddit OAuth redirect, which is
+    # inert without a single-use state minted by the private /api/reddit/connect.
+    public:
+      paths:
+        - ^/api/reddit/callback$
+
+# Daily pause sweep (src/pauser.js), 9am ET. Without META_* secrets and both
+# locks it only records the hit list it WOULD pause, read from the warehouse.
+jobs:
+  pause-sweep:
+    command: npm run pause-sweep
+    schedule:
+      cron: "0 14 * * *"
+      timezone: UTC
+    timeout_seconds: 900
+    retries: 0
+
+  # Google Ads core campaigns (src/gcore.js): daily alerts + negative-keyword
+  # proposals from the warehouse, weekly recommendations on Mondays. Read-only.
+  gads-core-daily:
+    command: npm run job:gads-core
+    schedule:
+      cron: "0 9 * * *"
+      timezone: America/New_York
+    timeout_seconds: 900
+    retries: 0
+
+release:
+  command: npm run migrate
+  timeout_seconds: 300
+  retries: 1
+
+databases:
+  primary:
+    env: DATABASE_URL

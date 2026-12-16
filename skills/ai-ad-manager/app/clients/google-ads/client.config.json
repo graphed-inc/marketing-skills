@@ -1,0 +1,115 @@
+{
+  "client_key": "your-company",
+  "display_name": "",
+  "product_one_liner": "",
+  "google_ads": {
+    "customer_id": "",
+    "login_customer_id": ""
+  },
+  "campaigns": {
+    "testing_campaign_id": "",
+    "testing_campaign_name": "Agent - Testers",
+    "winners_campaign_id": "",
+    "winners_campaign_name": "Agent - Winners",
+    "brand_protection_campaign_id": "",
+    "brand_protection_campaign_name": "Brand"
+  },
+  "thresholds": {
+    "target_cpa": 200,
+    "min_conversions": 1,
+    "waste_min_spend": 100,
+    "lookback_days": 30,
+    "success_cpa_target": 200
+  },
+  "winners_guardrails": {
+    "target_cpa": 200,
+    "demote_min_spend": 400,
+    "demote_cpa_multiple": 2
+  },
+  "budget": {
+    "testing_share": 0.3,
+    "winners_share": 0.7,
+    "max_daily_shift_pct": 0.1,
+    "max_total_daily_budget": 50
+  },
+  "agent": {
+    "loop_owns_promotions": false,
+    "max_writes_per_run": 20,
+    "max_api_operations_per_run": 200
+  },
+  "safeguard": {
+    "impressions_drop_pct": 0.5,
+    "pacing_floor_pct": 0.5,
+    "recent_days": 3,
+    "baseline_days": 7,
+    "min_baseline_impressions": 50,
+    "starvation_floor_daily_impressions": 50
+  },
+  "promotion": {
+    "landing_page_url": "",
+    "brand_headline": "",
+    "descriptions": [],
+    "headline_pool": [],
+    "competitor_policy": "refuse",
+    "competitor_names": [],
+    "brand_terms": []
+  },
+  "relevance": {
+    "product_context": "",
+    "min_confidence": 0.7
+  },
+  "metrics": {
+    "googleAdsSchema": ""
+  },
+  "digest": {
+    "since": "",
+    "checkpoint_spend": 1000,
+    "watch_campaigns": []
+  },
+  "writes": {
+    "enabled": false
+  },
+  "signals": {
+    "primary_action": "",
+    "fallback_action": "",
+    "fallback_enabled": false,
+    "fallback_when_primary_below": 5,
+    "fallback_min_conversions": 2,
+    "fallback_better_than_avg": 1.25,
+    "lookback_days": 30,
+    "primary_actions": [],
+    "testing_actions": []
+  },
+  "ad_tests": {
+    "lookback_days": 30,
+    "min_spend_per_ad": 750,
+    "min_winner_conversions": 1,
+    "cpa_multiple": 2,
+    "group_writeoff_days": 14,
+    "group_writeoff_spend": 1500
+  },
+  "landing_pages": {
+    "allowed": []
+  },
+  "seed": {
+    "max_keywords": 30,
+    "min_search_volume": 10,
+    "match_type": "PHRASE",
+    "location_code": 2840,
+    "language_code": "en",
+    "testing_ad_group_id": "",
+    "target": ""
+  },
+  "protected_negatives": {
+    "_doc": "Testers campaign negatives the agent may NEVER remove (queries another campaign already owns).",
+    "terms": []
+  },
+  "adjust_other_campaigns": {
+    "_doc": "Campaigns other than Testers that an adjustment file (clients/google-ads/adjustments/*.json) may add keywords to, keyed by the name used in the file's \"campaign\" field: { \"<key>\": { \"id\": \"<campaign id>\", \"name\": \"<exact campaign name>\" } }. Empty = Testers only."
+  },
+  "setup": {
+    "_about": "Shared negative keyword lists the Setup tab checks for (names as they appear in Google Ads). recommended = should be attached to Testers; avoid = must not be (e.g. a list that blocks your own product terms).",
+    "recommended_negative_lists": [],
+    "avoid_negative_lists": []
+  }
+}

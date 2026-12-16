@@ -1,0 +1,35 @@
+{
+  "_about": "Which warehouse schema holds the HubSpot CRM (Graphed HubSpot connector). Find yours with: graphed warehouse query -- \"SELECT name FROM system.databases WHERE name LIKE 'hubspot_%'\". Custom HubSpot fields the app can use (competitor_used, closed_lost_reason, ...) are read when your portal has them and skipped when it does not.",
+  "schema": "",
+  "_portal_id": "Your HubSpot portal (hub) id, the number in app.hubspot.com/contacts/<id>/... Used only to link accounts to their HubSpot record. Empty = no links.",
+  "portal_id": "",
+  "signup_form_id": "",
+  "min_companies": 100,
+  "_lifecycle_stages": "Optional: extra HubSpot lifecyclestage values per app stage, for portals with custom stages (they arrive as numeric option ids), e.g. {\"churned\": [\"1001\"]}. HubSpot's standard stages are mapped already.",
+  "lifecycle_stages": {},
+  "_signup_fields": "Optional: HubSpot contact properties your product writes for a free signup, shown on the account page and used by the signup play. score = a number (e.g. connected sources), flag = a yes/no (e.g. activated), integration = what they connected. Give the HubSpot property name and a label, e.g. {\"score\": {\"property\": \"sources_connected\", \"label\": \"Sources connected\"}}. Leave a kind out to skip it.",
+  "signup_fields": {},
+  "_fields": "Optional: your portal's custom HubSpot properties, by role. Value = the property's internal name (with or without property_); \"\" turns a role off; a property your portal does not have reads as empty. Roles: missing_integration (deal, integration they asked for), how_heard / contact_how_heard (deal / contact, how they heard or call context), competition (deal, competitors in play), identify_pain (deal, pain the rep wrote down), closed_lost_reason (deal, rep's lost-reason note), lost_reason_picklist (deal, lost-reason picklist), competitor_used / contact_competitor_used (deal / contact, competitor they use), competitor_renewal_date (deal), business_segment (company), parent_industry (company, a second industry field), enrich_status (company, vendor enrichment status).",
+  "fields": {
+    "missing_integration": "property_missing_integration",
+    "how_heard": "property_how_did_you_hear",
+    "contact_how_heard": "property_how_did_you_hear",
+    "competition": "property_competition",
+    "identify_pain": "property_pain_points",
+    "closed_lost_reason": "property_closed_lost_reason",
+    "lost_reason_picklist": "property_lost_reason",
+    "competitor_used": "property_competitor_used",
+    "contact_competitor_used": "property_competitor_used",
+    "competitor_renewal_date": "property_competitor_renewal_date",
+    "business_segment": "property_business_segment",
+    "parent_industry": "",
+    "enrich_status": "property_enrich_status"
+  },
+  "_sales_pipeline_label": "Optional: the deal pipeline (its label in HubSpot) whose lost deals are read for real lost reasons. Empty = every pipeline.",
+  "sales_pipeline_label": "",
+  "_call_notes": "Which HubSpot notes are recorded sales calls: host = a link every recorder note contains (default app.fireflies.ai); exclude_markers = words that mark notes to skip, e.g. headings of AI research notes (letters, digits, spaces, _ and - only).",
+  "call_notes": {
+    "host": "app.fireflies.ai",
+    "exclude_markers": []
+  }
+}

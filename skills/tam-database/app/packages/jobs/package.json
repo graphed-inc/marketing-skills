@@ -1,0 +1,29 @@
+{
+  "name": "@app/jobs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "import": "tsx src/import.ts",
+    "enrich": "tsx src/enrich.ts",
+    "admin": "tsx src/admin.ts",
+    "bench": "tsx src/bench.ts",
+    "trial": "tsx src/trial.ts",
+    "instagram": "tsx src/instagram.ts",
+    "saas-revenue": "tsx src/saas-revenue.ts",
+    "factors": "tsx src/factors.ts",
+    "job:factors-daily": "tsx src/factors.ts daily && tsx src/openers.ts --top 1000 --missing-only --cap 2 --concurrency 4",
+    "crm": "tsx src/crm.ts",
+    "job:crm-daily": "tsx src/crm.ts",
+    "job:crm-hourly": "tsx src/crm.ts --only lifecycle",
+    "audiences": "tsx src/audiences.ts",
+    "job:audiences-daily": "tsx src/audiences.ts",
+    "job:prospects-daily": "tsx src/factors.ts prospects --daily && tsx src/instagram.ts --cohort new --phase all --concurrency 8",
+    "openers": "tsx src/openers.ts"
+  },
+  "dependencies": {
+    "@app/core": "*",
+    "@graphed-inc/sdk": "^0.0.4",
+    "kysely": "^0.27.6"
+  }
+}

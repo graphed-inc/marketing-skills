@@ -1,0 +1,26 @@
+{
+  "_doc": "utm_campaign slug registry for Meta, one entry per ad set. See docs/utm_naming_convention.md. Keyed on AD SET ID (string) because slugs must survive ad-set duplication and because two live ad sets can share a name. IDs are strings: Meta ad set IDs exceed JS Number.MAX_SAFE_INTEGER and corrupt if parsed as numbers. A Meta launch into an ad set that is not listed here is refused.",
+  "_rules": [
+    "A slug is assigned once per ad set ID. Never derived from the ad-set name at runtime, never inherited from sibling ads.",
+    "Slugs survive duplication: a '#2' copy of an ad set keeps the original slug.",
+    "2-3 tokens, kebab-case, <=24 chars. No $, commas, or size ranges.",
+    "Retire, never rename: when an ad set dies its slug is frozen so CRM history stays valid.",
+    "If utm_campaign feeds a curated CRM dropdown (e.g. a HubSpot lead source detail property), create the matching option BEFORE the ad goes live.",
+    "An unregistered ad set is a hard failure. Do not fall back to the campaign name."
+  ],
+  "_example_entry": {
+    "<meta ad set id>": {
+      "slug": "retargeting-30",
+      "group": "retargeting",
+      "name": "Retargeting - Website - 30 days",
+      "campaign": "Retargeting",
+      "status": "active",
+      "note": "optional: why the slug is what it is"
+    }
+  },
+  "constants": {
+    "source": "meta-ads",
+    "medium": "paid-social"
+  },
+  "adSets": {}
+}

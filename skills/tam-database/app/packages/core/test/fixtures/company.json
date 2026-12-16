@@ -1,0 +1,171 @@
+{
+  "name": "OurCo",
+  "site": "https://www.ourco.example",
+  "domains": [
+    "ourco.example"
+  ],
+  "app_hosts": [
+    "app.ourco.example"
+  ],
+  "internal_hosts": [
+    "^(dev|staging|admin|api)\\.ourco\\.example$"
+  ],
+  "one_liner": "OurCo sells reporting software that pulls a company's marketing data into one place.",
+  "category": "marketing reporting",
+  "product_noun": "OurCo",
+  "icp": [
+    "Founder-led companies without a data or growth team that want marketing run by agents",
+    "E-commerce and DTC brands (Shopify, Meta, Google Ads)",
+    "B2B SaaS companies (outbound, LinkedIn, SEO, HubSpot or Salesforce attribution)",
+    "Local and service businesses, through agency partners"
+  ],
+  "buyer_titles": [
+    "Founder",
+    "CEO",
+    "Head of Growth",
+    "VP Marketing",
+    "CMO",
+    "Director of Marketing",
+    "Head of Demand Generation",
+    "Marketing Operations"
+  ],
+  "best_fit_bands": [],
+  "competitors": [
+    {
+      "key": "rivalco",
+      "name": "RivalCo",
+      "domains": [
+        "rivalco.example"
+      ],
+      "aliases": [
+        "rival co"
+      ]
+    },
+    {
+      "key": "otherco",
+      "name": "OtherCo",
+      "domains": [
+        "otherco.example"
+      ],
+      "aliases": []
+    }
+  ],
+  "alternatives": [
+    {
+      "key": "manual",
+      "name": "Doing it by hand"
+    },
+    {
+      "key": "in_house",
+      "name": "An in-house team"
+    },
+    {
+      "key": "agency",
+      "name": "An agency or freelancer"
+    }
+  ],
+  "pain_points": [
+    {
+      "tag": "reporting",
+      "text": "no clear reporting or attribution: they can't tell which channel brought in which customer or what it is worth"
+    },
+    {
+      "tag": "team_capacity",
+      "text": "no data or growth team; the founder or one marketer does everything"
+    },
+    {
+      "tag": "manual_work",
+      "text": "hours a week pulling numbers into spreadsheets, building reports and managing campaigns by hand"
+    },
+    {
+      "tag": "integration_sync",
+      "text": "data stuck in separate tools (ads platforms, GA4, Shopify, CRM) that don't talk to each other"
+    },
+    {
+      "tag": "results",
+      "text": "paid ads, SEO or outbound not performing: wasted spend, falling ROAS, low reply rates"
+    },
+    {
+      "tag": "cost",
+      "text": "agency or tool costs that keep rising without better results"
+    },
+    {
+      "tag": "speed",
+      "text": "marketing projects take months to ship"
+    },
+    {
+      "tag": "tool_sprawl",
+      "text": "too many point tools for ads, SEO, outbound and reporting"
+    }
+  ],
+  "value_props": [
+    "Answers marketing questions in plain words.",
+    "Sets up in a week."
+  ],
+  "offers": [
+    "A free setup call."
+  ],
+  "opener_rules": [
+    "Never promise a specific revenue or ROI number."
+  ],
+  "banned_phrases": [
+    "\\bgame[- ]?changer\\b",
+    "\\bsupercharge\\b"
+  ],
+  "proof": [],
+  "site_paths": {
+    "compare_ad": "^/ads/.*(comparison|compare|pricing|price|alternative|vs-)",
+    "ad": "^/ads/",
+    "pricing": "^/pricing\\b|/pricing",
+    "demo": "^/(book-a-demo|demo|contact|thank-?you)\\b",
+    "signup": "^/(sign-?up|register|get-started|start)\\b",
+    "compare": "^/(compare|vs|alternatives?)\\b|-alternative|-vs-",
+    "product": "^/(product|platform|agents?|how-it-works|features|integrations|security|faq)\\b",
+    "customers": "^/(customers?|case-studies|testimonials)\\b",
+    "tools": "calculator|checker|grader|audit|template",
+    "content": "^/(blog|guides?|resources|learn|page)\\b"
+  },
+  "app_paths": "^/(onboarding|dashboard|settings|account|login|signin|sign-in|warehouse|projects|reports|connections)\\b",
+  "topics": [
+    {
+      "match": "pricing",
+      "topic": "pricing for marketing agents"
+    },
+    {
+      "match": "attribution",
+      "topic": "marketing attribution"
+    },
+    {
+      "match": "google-ads|ppc",
+      "topic": "running Google Ads with AI"
+    },
+    {
+      "match": "facebook-ads|meta-ads",
+      "topic": "running Meta ads with AI"
+    },
+    {
+      "match": "seo|blog-writing|ai-search",
+      "topic": "SEO and AI search"
+    },
+    {
+      "match": "cold-email|outbound|linkedin-dm",
+      "topic": "cold outbound with AI"
+    },
+    {
+      "match": "dashboard|report",
+      "topic": "marketing dashboards and reporting"
+    },
+    {
+      "match": "shopify|ecommerce|e-commerce|dtc",
+      "topic": "marketing for e-commerce brands"
+    },
+    {
+      "match": "saas|b2b",
+      "topic": "marketing for B2B SaaS"
+    },
+    {
+      "match": "compar|vs-|alternative",
+      "topic": "comparing marketing AI tools"
+    }
+  ]
+}

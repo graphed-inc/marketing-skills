@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Google Ads core · AI Ad Manager</title>
+<style>
+  /* Graphed registry house style (tam-map, enrichment-tables): zinc neutrals, orange #ff7700, ink #131316. */
+  :root { color-scheme: light; --ink:#131316; --accent:#ff7700; --accent-hover:#ff9933; --accent-soft:#fff4ea; --muted-bg:#f4f4f5;
+    --line:#e4e4e7; --muted:#71717a; --red:#e7000b; --amber:#a16207; --ring:rgba(255,119,0,.35); --shadow:0 1px 2px rgba(0,0,0,.05); }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.43 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif; color:var(--ink); background:#fff; -webkit-font-smoothing:antialiased; }
+  .topbar { height:54px; display:flex; align-items:center; gap:10px; padding:0 18px; border-bottom:1px solid var(--line); position:sticky; top:0; background:#fff; z-index:5; }
+  .topbar .logo { width:30px; height:30px; border-radius:8px; background:var(--ink); color:#fff; display:grid; place-items:center; }
+  .topbar b { font-size:15px; } .topbar a { margin-left:auto; font-size:13px; color:var(--muted); text-decoration:none; } .topbar a:hover { color:var(--ink); }
+  svg.i { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  main { max-width: 1040px; margin: 0 auto; padding: 18px 18px 80px; }
+  h1 { font-size: 18px; font-weight:600; margin: 0 0 2px; }
+  h2 { font-size: 14px; font-weight:600; margin: 26px 0 8px; }
+  .sub { color: var(--muted); font-size:13px; margin: 0 0 14px; }
+  .banner { border-radius: 10px; padding: 12px 14px; margin: 14px 0; background:#fff; border:1px solid var(--line); font-size:13px; }
+  .banner.ok { background: var(--accent-soft); border-color: #ffd2a8; }
+  .banner.err { background: #fef2f2; border-color: #fecaca; color:#991b1b; }
+  .card { background:#fff; border:1px solid var(--line); border-radius: 10px; overflow-x:auto; }
+  table { width:100%; border-collapse: collapse; min-width: 640px; font-size:13px; }
+  th, td { text-align:left; padding: 8px 12px; border-bottom: 1px solid #f0f0f2; vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 500; background:#fafafa; }
+  tbody tr:hover td { background:#fafafa; }
+  tr:last-child td { border-bottom: 0; }
+  .term { font-weight: 600; }
+  .reason { color: var(--muted); font-size: 12.5px; }
+  .chip { display:inline-block; font-size:11px; font-weight:600; padding: 2px 7px; border-radius: 99px; background: var(--muted-bg); color:#3f3f46; white-space: nowrap; }
+  .chip.junk { background: var(--accent-soft); color:#c45a00; }
+  .chip.competitor { background:#eef2ff; color:#4338ca; }
+  .chip.review { background: #fffbeb; color:#a16207; }
+  .chip.applied { background:#f0fdf4; color:#15803d; } .chip.failed { background:#fef2f2; color:var(--red); }
+  .chip.rejected, .chip.undone { background:var(--muted-bg); color:var(--muted); }
+  button { display:inline-flex; align-items:center; gap:6px; height:32px; font:600 13px/1 inherit; font-family:inherit; border:1px solid var(--accent); border-radius: 8px; padding: 0 12px; cursor: pointer; background: var(--accent); color: var(--ink); box-shadow:var(--shadow); }
+  button:hover { background: var(--accent-hover); }
+  button.ghost { background: #fff; color: var(--ink); border-color: var(--line); font-weight:500; }
+  button.ghost:hover { background: var(--muted-bg); }
+  button.small { height: 26px; padding: 0 8px; font-size: 12px; border-radius:6px; }
+  button:disabled { opacity: .5; cursor: default; }
+  input[type=checkbox] { accent-color: var(--accent); }
+  .actions { display:flex; gap:8px; flex-wrap: wrap; margin: 10px 0; }
+  .alert { padding: 10px 12px; border-bottom: 1px solid #f0f0f2; font-size:13px; }
+  .alert:last-child { border-bottom: 0; }
+  .sev { font-size: 11px; font-weight: 700; text-transform: uppercase; margin-right: 8px; }
+  .sev.high { color: var(--red); } .sev.warn, .sev.med { color: var(--amber); } .sev.info, .sev.low { color: var(--muted); }
+  .muted { color: var(--muted); }
+  code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; background:var(--muted-bg); padding:1px 5px; border-radius:4px; }
+</style>
+</head>
+<body>
+<div class="topbar"><span class="logo"><svg class="i" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span><b>AI Ad Manager</b><a href="/index.html#google">← Back to dashboard</a></div>
+<main>
+  <h1>Google Ads core campaigns</h1>
+  <p class="sub" id="sub">Loading…</p>
+  <div id="banner"></div>
+
+  <h2>Negative keywords</h2>
+  <p class="muted" style="margin-top:-4px">Proposed from search terms that spent money with zero conversions and no HubSpot deal. Nothing reaches Google until approved. On-topic terms (<span class="chip review">review</span>) are never in the one-click set.</p>
+  <div class="actions" id="negActions" hidden>
+    <button id="approveSel">Approve selected</button>
+    <button class="ghost" id="rejectSel">Reject selected</button>
+  </div>
+  <div class="card"><table><thead><tr><th></th><th>Term</th><th>Campaign</th><th>Why</th><th>Status</th></tr></thead><tbody id="negs"></tbody></table></div>
+
+  <h2>Alerts</h2>
+  <div class="card" id="alerts"></div>
+
+  <div id="weeklyWrap" hidden>
+    <h2>Weekly recommendations</h2>
+    <p class="muted" style="margin-top:-4px">Recommend-only. Nothing here is changed automatically.</p>
+    <div class="card" id="weekly"></div>
+  </div>
+</main>
+<script>
+const qs = new URLSearchParams(location.search);
+const runId = qs.get("run");
+const key = qs.get("k");
+const auto = qs.get("auto") === "1";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const usd = (n) => "$" + Math.round(Number(n) || 0).toLocaleString("en-US");
+let data = null;
+
+async function api(path, opts) {
+  const res = await fetch(path, opts && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(opts) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || res.statusText);
+  return j;
+}
+
+async function load() {
+  data = await api(runId ? `/api/gcore/run/${encodeURIComponent(runId)}` : "/api/gcore/latest");
+  render();
+}
+
+function banner(kind, html) { $("banner").innerHTML = `<div class="banner ${kind}">${html}</div>`; }
+
+function render() {
+  const run = data.run;
+  if (!run) { $("sub").textContent = "No runs recorded yet."; return; }
+  $("sub").textContent = `Run ${run.id} · ${new Date(run.started_at).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })} ET`;
+
+  const negs = data.negatives || [];
+  const pending = negs.filter((n) => n.status === "pending" || n.status === "failed");
+  $("negActions").hidden = !pending.length;
+  $("negs").innerHTML = negs.length ? negs.map((n) => `
+    <tr>
+      <td>${n.status === "pending" || n.status === "failed" ? `<input type="checkbox" data-id="${n.id}" ${n.klass !== "review" ? "checked" : ""}>` : ""}</td>
+      <td><div class="term">${esc(n.term)}</div><span class="muted" style="font-size:12px">${esc(n.match_type.toLowerCase())} · ${usd(n.metrics?.spend)}</span></td>
+      <td>${esc(n.campaign_name)}</td>
+      <td><span class="chip ${esc(n.klass)}">${n.klass === "junk" ? "clear junk" : esc(n.klass)}</span><div class="reason">${esc(n.reason)}</div></td>
+      <td><span class="chip ${esc(n.status)}">${esc(n.status)}</span>${n.error ? `<div class="reason">${esc(n.error)}</div>` : ""}
+        ${n.status === "applied" && n.resource_name ? `<div><button class="small ghost" data-undo="${n.id}">Undo</button></div>` : ""}</td>
+    </tr>`).join("") : `<tr><td colspan="5" class="muted">No negatives proposed in this run.</td></tr>`;
+
+  const alerts = run.alerts || [];
+  $("alerts").innerHTML = alerts.length ? alerts.map((a) => `
+    <div class="alert"><span class="sev ${esc(a.severity)}">${esc(a.severity)}</span><b>${esc(a.campaign || "")}</b> · ${esc(a.text)}</div>`).join("")
+    : `<div class="alert muted">No alerts.</div>`;
+
+  const wk = run.weekly;
+  $("weeklyWrap").hidden = !wk;
+  if (wk) {
+    $("weekly").innerHTML = (wk.recs || []).length ? wk.recs.map((r) => `
+      <div class="alert"><span class="sev ${esc(r.severity)}">${esc(r.severity)}</span><b>${esc(r.campaign)}</b> · ${esc(r.text)}</div>`).join("")
+      : `<div class="alert muted">No recommendations this week.</div>`;
+  }
+}
+
+function checkedIds() { return [...document.querySelectorAll("#negs input[type=checkbox]:checked")].map((x) => Number(x.dataset.id)); }
+
+function summarize(out, verb) {
+  const r = out.results || [];
+  const ok = r.filter((x) => x.status === "applied").length;
+  const failed = r.filter((x) => x.status === "failed");
+  let html = `<b>${ok} negative${ok === 1 ? "" : "s"} ${verb} in Google Ads.</b>`;
+  if (failed.length) html += ` ${failed.length} failed: ${failed.map((f) => esc(f.term)).join(", ")}.`;
+  if (out.skipped) html += ` ${out.skipped} were already handled.`;
+  if (out.note) html = esc(out.note) + ".";
+  banner(failed.length ? "err" : "ok", html);
+}
+
+$("approveSel").onclick = async () => {
+  const ids = checkedIds(); if (!ids.length) return;
+  $("approveSel").disabled = true;
+  try { summarize(await api("/api/gcore/approve", { ids }), "added"); } catch (e) { banner("err", esc(e.message)); }
+  $("approveSel").disabled = false; await load();
+};
+$("rejectSel").onclick = async () => {
+  const ids = checkedIds(); if (!ids.length) return;
+  try { const out = await api("/api/gcore/reject", { ids }); banner("", `${out.results.length} rejected. They won't be proposed again.`); } catch (e) { banner("err", esc(e.message)); }
+  await load();
+};
+document.addEventListener("click", async (e) => {
+  const id = e.target?.dataset?.undo; if (!id) return;
+  e.target.disabled = true;
+  try { await api(`/api/gcore/undo/${id}`, {}); banner("", "Removed from Google Ads."); } catch (x) { banner("err", esc(x.message)); }
+  await load();
+});
+
+(async () => {
+  try {
+    // One-click path from the daily digest link (?run=…&k=…&auto=1). Opening a
+    // link never writes: the page loads, then a person confirms with a button.
+    // Server-side claiming makes a double click harmless.
+    await load();
+    if (auto && runId && key) {
+      history.replaceState(null, "", `?run=${encodeURIComponent(runId)}`);
+      banner("", `This link approves the run's clear-junk and competitor negatives (pre-checked below). ` +
+        `<button id="confirmAuto">Confirm and add to Google Ads</button> <button class="ghost" id="cancelAuto">Not now</button>`);
+      $("cancelAuto").onclick = () => banner("", "Nothing was changed.");
+      $("confirmAuto").onclick = async () => {
+        $("confirmAuto").disabled = true;
+        banner("", "Approving…");
+        try { summarize(await api("/api/gcore/approve", { runId, key }), "added"); }
+        catch (e) { banner("err", `Approve failed: ${esc(e.message)}`); }
+        await load();
+      };
+    }
+  } catch (e) {
+    banner("err", esc(e.message));
+  }
+})();
+</script>
+</body>
+</html>

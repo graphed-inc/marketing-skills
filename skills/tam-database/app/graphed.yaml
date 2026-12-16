@@ -1,0 +1,64 @@
+slug: tam-database
+name: TAM Database
+
+# One shared account database for a sales team: accounts, observations (evidence
+# and history), imports, segments and a budget-capped enrichment ledger, in the
+# project's managed Postgres. HubSpot comes from the Graphed warehouse
+# (clients/hubspot.json names the schema).
+databases:
+  primary:
+    env: DATABASE_URL
+
+# Migrations, then the data dictionary sync. The managed Postgres refuses CREATE ROLE,
+# so team routes run on owner credentials in READ ONLY sessions (packages/core/src/db/index.ts).
+# READ ONLY guards against bugs; it is not a security boundary (the session holds owner
+# rights and can switch to read write). The gateway, the allowlisted filters and the API
+# key checks are the boundaries.
+release:
+  command: npm run release
+  timeout_seconds: 600
+  retries: 1
+
+services:
+  dashboard:
+    command: node packages/dashboard/.next/standalone/packages/dashboard/server.js
+    port: 3000
+    healthcheck: /api/health
+    env:
+      - ADMIN_KEY # unlocks /admin (on top of the Graphed login)
+    # Private behind the Graphed login except the read API, which agents call
+    # headlessly. Those routes reject any request without a valid reader key
+    # (Authorization: Bearer tam_…) and expose no writes beyond filing a refresh
+    # request: no SQL, no enrichment.
+    public:
+      paths:
+        - ^/api/v1/(accounts|fields|segments|export|refresh-requests)(/[A-Za-z0-9_-]+)?$
+
+# Imports and paid enrichment are one-off admin commands
+# (`graphed exec -- npm run import|enrich -- …`). The scheduled jobs copy each
+# HubSpot company's lifecycle stage, owner and last-contacted date onto its
+# accounts (warehouse reads, free; reruns are safe). Customers, open deals,
+# churned, disqualified and competitors are hidden from every list by default.
+#
+# Optional jobs need a vendor key of the customer's own; add them back with the
+# secret set (`graphed secrets set`) — a declared-but-unset secret holds the deploy:
+#   factors-daily    npm run job:factors-daily     env FACTORS_API_KEY, STORELEADS_TOKEN
+#   prospects-daily  npm run job:prospects-daily   env STORELEADS_TOKEN
+#   audiences-daily  npm run job:audiences-daily   env PRIMER_API_KEY
+jobs:
+  crm-daily:
+    command: npm run job:crm-daily
+    schedule:
+      cron: "0 7 * * *"
+      timezone: America/New_York
+    timeout_seconds: 1800
+    retries: 1
+  # Owner / stage / last-contacted every hour in business hours, so an account a
+  # rep claims in HubSpot leaves the open lists within about two hours.
+  crm-hourly:
+    command: npm run job:crm-hourly
+    schedule:
+      cron: "15 8-19 * * 1-5"
+      timezone: America/New_York
+    timeout_seconds: 900
+    retries: 1

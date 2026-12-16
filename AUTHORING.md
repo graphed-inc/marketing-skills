@@ -176,6 +176,10 @@ Maintainers publish this tree to
 Do not push to that repository directly. The CLI keeps requesting the old
 `graphed-inc/registry` URL, and GitHub redirects it.
 
+## App call duration
+
+Calls answer directly whether they come from a browser, the CLI, or MCP; a call still running after about 10 seconds returns a handle and finishes in the background. Declare `async: true` for work expected to take more than a few seconds, or use a workflow. `Prefer: respond-async` forces a queued call.
+
 ## License
 
 [MIT](LICENSE) — kit and scaffold source is meant to be copied into your

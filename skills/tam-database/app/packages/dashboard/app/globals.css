@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Graphed registry house style (tam-map, enrichment-tables, ai-seo-tool): zinc neutrals,
+   orange #ff7700 primary, ink #131316, 8px radius, light only. Values are HSL for Tailwind. */
+@layer base {
+  :root {
+    color-scheme: light;
+    --background: 0 0% 100%;
+    --foreground: 240 7% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 7% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 7% 8%;
+    --primary: 28 100% 50%;
+    --primary-foreground: 240 7% 8%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 7% 8%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 46%;
+    --accent: 240 5% 96%;
+    --accent-foreground: 240 7% 8%;
+    --destructive: 357 100% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 6% 90%;
+    --input: 240 6% 90%;
+    --ring: 28 100% 50%;
+    --radius: 0.5rem;
+    --chart-1: 28 100% 50%;
+    --chart-2: 142 72% 37%;
+    --chart-3: 240 4% 46%;
+    --chart-4: 45 97% 49%;
+    --chart-5: 24 100% 39%;
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5% 26%;
+    --sidebar-primary: 240 7% 8%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 5% 96%;
+    --sidebar-accent-foreground: 240 7% 8%;
+    --sidebar-border: 240 6% 90%;
+    --sidebar-ring: 28 100% 50%;
+    /* Fixed sidebar sizes. Stock shadcn sets these inline; they live here
+       so components do not use style=. */
+    --sidebar-width: 14.75rem;
+    --sidebar-width-icon: 3rem;
+    --sidebar-width-mobile: 18rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font: 14px/1.43 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+code {
+  @apply rounded bg-muted px-1 py-0.5 text-[0.85em] text-foreground;
+}
+
+/* Active nav item: orange icon on a zinc pill, as in tam-map. */
+[data-sidebar="menu-button"][data-active="true"] > svg {
+  color: hsl(var(--primary));
+}
+/* Focus ring: orange glow instead of a hard ring. */
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: none;
+  border-color: hsl(var(--primary));
+  box-shadow: 0 0 0 3px rgba(255, 119, 0, .35);
+}

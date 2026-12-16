@@ -1,0 +1,32 @@
+{
+  "_about": "Core-campaign automations (src/gcore.js). Daily alerts + negative-keyword proposals, weekly recommendations. The cloud job only READS; a negative is written only when someone approves it on /gads-core.html, and only while apply_enabled is true.",
+  "schema": "",
+  "hubspot_schema": "",
+  "apply_enabled": false,
+  "campaigns": {},
+  "alerts": {
+    "expensive_click_cpc": 150,
+    "leak_min_spend_3d": 50,
+    "spike_ratio": 2,
+    "spike_min_extra": 500,
+    "quiet_window_days": 7,
+    "quiet_min_expected": 5,
+    "landing_page_max_urls": 60
+  },
+  "negatives": {
+    "lookback_days": 90,
+    "min_spend": 100,
+    "competitor_min_spend": 100,
+    "max_per_run": 30,
+    "match_type": "EXACT",
+    "_intent_regex": "A term with any of these words is on-topic for the product: it still gets proposed if it wasted money, but is flagged 'review' rather than 'clear junk'.",
+    "intent_regex": "",
+    "_protect_regex": "Never proposed: product/buying-intent words. Wasted spend on these is a bid-price problem (weekly recommendations cover it), and a negative would cut real demand. Close variants of a campaign's own keywords are protected in code too.",
+    "protect_regex": "software|softwares|app|apps|platform|platforms|tool|tools|automation|automated|automate|automatic|solution|solutions|plugin|plugins|program|programs|system|systems|company|companies|provider|providers|vendor|vendors|service|services|integration|integrations|api|best|top|compare|comparison|alternative|alternatives|pricing|price|cost|demo"
+  },
+  "weekly": {
+    "weekday": 1,
+    "high_cpc": 100
+  },
+  "_campaigns": "One entry per established campaign, keyed by campaign id (string): {\"label\": \"…\", \"role\": \"nonbrand|brand|competitor|pmax|video|…\", \"negatives\": true, \"hubspot\": []}."
+}

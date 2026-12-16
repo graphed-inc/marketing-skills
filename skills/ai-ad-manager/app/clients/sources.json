@@ -1,0 +1,64 @@
+{
+  "_about": "Every account-specific value the app reads: which warehouse schemas hold Meta, Google Ads and HubSpot, which Meta conversion counts, and which HubSpot fields carry attribution. Change this file to point the app at another account. Find schema names with `graphed warehouse query -- \"SELECT name FROM system.databases\"`.",
+  "brand": {
+    "name": "",
+    "app_title": "AI Ad Manager",
+    "site": "",
+    "signup_url": "",
+    "default_cta": "Learn More",
+    "banned_paths": [
+      "/thank-you",
+      "/404"
+    ],
+    "editor_rules": "Never invent product URLs or browser chrome. Keep claims as specific as they already are; do not add new statistics.",
+    "meta_guardrails": [
+      "Advantage+ audience expansion OFF",
+      "Dynamic creative OFF",
+      "No end date",
+      "Language: English",
+      "Geo: US + CA"
+    ],
+    "_about": "name, site (https://…), signup_url: fill these first. banned_paths = pages ads must never point at."
+  },
+  "warehouse": {
+    "meta": null,
+    "meta_archive": null,
+    "meta_archive_before": null,
+    "google_ads": null,
+    "hubspot": null,
+    "_about": "Schema names from: graphed warehouse query -- \"SELECT name FROM system.databases WHERE name LIKE 'fb_ads_%' OR name LIKE 'google_ads_%' OR name LIKE 'hubspot_%'\". null = channel not used."
+  },
+  "meta": {
+    "conversion_action": "",
+    "conversion_label": "Conversions",
+    "launch_date": "2025-01-01",
+    "_default_exclude_audiences": "Custom audience names pre-checked as exclusions when cloning an ad set (e.g. existing customers, competitors, disqualified leads).",
+    "default_exclude_audiences": [],
+    "_default_ad_set": "Meta ad set a launch goes to when it names none (id as a string). Null = every launch must pick one.",
+    "default_ad_set": {
+      "id": null,
+      "name": null
+    },
+    "_always_video_ad_sets": "Meta ad set ids every new video ad also goes to (bin/stage-video.js), e.g. the retargeting ad sets. Strings.",
+    "always_video_ad_sets": [],
+    "_conversion_action": "The ONE Meta action counted as a conversion, e.g. offsite_conversion.custom.<id> or offsite_conversion.fb_pixel_lead. See SKILL.md step 3."
+  },
+  "hubspot": {
+    "_about": "mode first = deal counts for a channel when first_source_field equals the channel value; any = also when source_field (a ';' list) contains it. Display fields may be null.",
+    "mode": "first",
+    "channel_values": {
+      "meta": "PAID_SOCIAL",
+      "google": "PAID_SEARCH"
+    },
+    "first_source_field": "property_hs_analytics_source",
+    "source_field": "property_hs_analytics_source",
+    "qualified_date_field": "property_hs_v_2_date_entered_qualifiedtobuy",
+    "display": {
+      "source_detail_1": "property_hs_analytics_source_data_1",
+      "first_source_detail_1": "property_hs_analytics_source",
+      "source_detail_2": "property_hs_analytics_source_data_2",
+      "first_source_detail_2": null,
+      "utm_content": null
+    }
+  }
+}

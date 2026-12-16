@@ -1,0 +1,4 @@
+{
+  "//": "ESM scope for the google-ads agent: @graphed-inc/sdk and @mastra/core are ESM-only. The rest of the app stays CommonJS.",
+  "type": "module"
+}

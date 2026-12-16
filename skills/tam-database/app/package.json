@@ -1,0 +1,47 @@
+{
+  "name": "tam-database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run -w @app/dashboard dev",
+    "build": "npm run -w @app/dashboard build",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "npm run -w @app/core db:migrate",
+    "db:reset": "echo \"stop db:local, rm -rf .pgdata, restart db:local, then npm run release\"",
+    "db:local": "node scripts/local-pg.mjs",
+    "db:roles": "npm run -w @app/core db:roles",
+    "release": "npm run db:migrate && npm run db:roles",
+    "import": "npm run -w @app/jobs import --",
+    "enrich": "npm run -w @app/jobs enrich --",
+    "admin": "npm run -w @app/jobs admin --",
+    "test": "tsx --test packages/core/test/*.test.ts",
+    "trial": "npm run -w @app/jobs trial --",
+    "instagram": "npm run -w @app/jobs instagram --",
+    "saas-revenue": "npm run -w @app/jobs saas-revenue --",
+    "factors": "npm run -w @app/jobs factors --",
+    "job:factors-daily": "npm run -w @app/jobs job:factors-daily",
+    "job:crm-daily": "npm run -w @app/jobs job:crm-daily",
+    "job:crm-hourly": "npm run -w @app/jobs job:crm-hourly",
+    "audiences": "npm run -w @app/jobs audiences --",
+    "job:audiences-daily": "npm run -w @app/jobs job:audiences-daily",
+    "crm": "npm run -w @app/jobs crm --",
+    "job:prospects-daily": "npm run -w @app/jobs job:prospects-daily",
+    "openers": "npm run -w @app/jobs openers --"
+  },
+  "dependencies": {
+    "tsx": "^4.19.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.10",
+    "embedded-postgres": "^17.5.0-beta.15",
+    "typescript": "^5.6.0"
+  }
+}

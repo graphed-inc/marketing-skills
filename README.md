@@ -163,6 +163,14 @@ Each skill's description names the related skill to use instead, so your agent p
 <a href="skills/ai-crm/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/ai-crm/thumbnails/dark.webp"><img src="skills/ai-crm/thumbnails/light.webp" alt="AI CRM" width="100%"></picture></a>
 <p><a href="skills/ai-crm/SKILL.md"><b>AI CRM</b></a><br>Deploys a CRM for your team that fills itself in. Connect your email, calendar and meeting notes, and your agent keeps every company, person and deal up to date, shows the email or call behind each value, writes follow-up drafts for you to send, and tells you each morning the 3 things to do today.</p>
 </td>
+<td width="33%" valign="top">
+<a href="skills/ai-ad-manager/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/ai-ad-manager/thumbnails/dark.webp"><img src="skills/ai-ad-manager/thumbnails/light.webp" alt="AI Ad Manager" width="100%"></picture></a>
+<p><a href="skills/ai-ad-manager/SKILL.md"><b>AI Ad Manager</b></a><br>Deploys an ad manager for your team. It shows Meta and Google Ads spend next to the deals each channel brought in, keeps every creative in one library, holds new ads for approval, and lists the losing ads and wasted search terms to cut. Nothing in your ad accounts changes until you turn that on.</p>
+</td>
+<td width="33%" valign="top">
+<a href="skills/tam-database/SKILL.md"><picture><source media="(prefers-color-scheme: dark)" srcset="skills/tam-database/thumbnails/dark.webp"><img src="skills/tam-database/thumbnails/light.webp" alt="TAM Database" width="100%"></picture></a>
+<p><a href="skills/tam-database/SKILL.md"><b>TAM Database</b></a><br>Deploys one shared database of your target accounts. Import your list, and it keeps every value with its source and date, hides customers and open deals using HubSpot, ranks the accounts to work now, and only buys missing data after you approve the cost. Your team's agents read it through a simple API.</p>
+</td>
 </tr>
 </table>
 
