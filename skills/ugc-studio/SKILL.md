@@ -1,6 +1,6 @@
 ---
 name: ugc-studio
-description: "When the user wants UGC video ads at scale, or asks for avatar or talking-head videos, many ad variations across scripts and avatars, or a HeyGen alternative. Deploys a hosted UGC Studio on Graphed: campaigns are grids of scripts × avatars rendered in parallel as vertical 1080x1920 clips, 65 built-in avatars share one cloned voice (or upload your own), 'Write from website' turns the buyers' Reddit pain points into 10 scripts, and every clip is checked word by word against the script and fixed without a re-render. About $4.80 per 30 seconds of video. By default ask for the website and write the first scripts from the terminal. Never render before the user approves the cost. For one video from one script, see ugc-video. Also /graphed:ugc-studio."
+description: "When the user wants UGC video ads at scale, or asks for avatar or talking-head videos, many ad variations across scripts and avatars, or a HeyGen alternative. Deploys a hosted UGC Studio on Graphed: campaigns are grids of scripts × avatars rendered in parallel as vertical 1080x1920 clips, 65 built-in avatars share one cloned voice (or upload your own), 'Write from website' turns the buyers' Reddit pain points into 10 scripts, and every clip is checked word by word against the script and fixed without a re-render. About $3.60 per 30 seconds of video. By default ask for the website and write the first scripts from the terminal. Never render before the user approves the cost. For one video from one script, see ugc-video. Also /graphed:ugc-studio."
 argument-hint: "[website, e.g. \"https://acme.com\" | a script to render]"
 ---
 
@@ -83,7 +83,8 @@ JPEGs, made at render, upload and seed time (and backfilled on boot).
 1. Spoken text: quotes removed, numbers spelled out (`engine/spoken.py`). About 105 words fit 30 s.
 2. Voice: `fal:fal-ai/minimax/speech-02-hd` with the shared cloned voice (`voices.default`).
 3. Fit: pauses over 0.3 s trimmed, `atempo` up to 1.10× to fit ≤29 s.
-4. Take: `kie:bytedance/seedance-2-5` at 480p, the avatar photo + the voice MP3 as references (`prompts/seedance.txt`).
+4. Take: `bytedance:seedance-2-5` (BytePlus ModelArk) at 480p, 9:16, the avatar photo + the voice MP3 as references
+   (`image_urls` / `audio_urls`, `prompts/seedance.txt`).
    `--engine kling` uses `kie:kling/ai-avatar-standard` at 720p (lip-syncs the MP3, no word check needed).
 5. Word check + fix: `engine/fix_words.py` transcribes the take with `graphed:transcription` word timestamps, splices
    wrong words in from the MP3 and cuts stutters as jump cuts. A take where
@@ -97,7 +98,7 @@ keys, so a replay is free. "Try again" resumes; "New take" costs a full render.
 
 | Step | Credits |
 |---|---|
-| Seedance 2.5, 480p | ~16 per second of video (30 s ≈ 483, $4.83) |
+| Seedance 2.5, 480p | ~12 per second of video (30 s ≈ 359, $3.59) |
 | Voice | ~0.01 per character |
 | Word check | `graphed:transcription`, about 0.14 credits per second of audio. A clean clip transcribes the take and the voice; each fix transcribes a short window |
 | Write from website | ~25-40 per website (about 8 Reddit calls + the LLM) |
@@ -108,14 +109,15 @@ keys, so a replay is free. "Try again" resumes; "New take" costs a full render.
 - **The container has 0.5 CPU and 512 MB.** Paid renders run 10 at a time (`VIDEO_LANES`); ffmpeg and the fixer run
   one job at a time (`HEAVY_LANES`). 10 clips take about 30-50 minutes; 65 ten-second clips took about 3.5 hours.
 - **Presigned links can live 1 hour at most.** The storage gateway answers 403 "Invalid presigned URL expiration" for
-  longer ones, and kie rejects the audio with `Invalid value for parameter: content[2].audio_url.url`. Pages reload
+  longer ones, and Seedance rejects the audio with `Invalid value for parameter: content[2].audio_url.url`. Pages reload
   their lists every 10 minutes. The gateway ignores `response-content-disposition`, so Download fetches the link
   (CORS `*`) and saves the file under the avatar's name.
 - **Uploads use one PutObject up to 64 MiB.** The gateway's UploadPart response has no ETag, so multipart fails.
-- **Do not use `bytedance:seedance-2-5`** (the direct ModelArk tool) for avatars: it refuses reference images that show
-  a real-looking face ("the input image 'content[1]' may contain real person"). Its fields are `image_urls`,
-  `audio_urls` and `ratio`. Sent with kie's field names it does not fail: it ignores the photo and the voice and
-  renders a paid text-to-video of a stranger.
+- **`bytedance:seedance-2-5` takes ModelArk field names:** `image_urls`, `audio_urls` and `ratio`. Sent with kie's
+  names (`reference_image_urls`, `reference_audio_urls`, `aspect_ratio`) it does not fail: it ignores the photo and the
+  voice and renders a paid text-to-video of a stranger. There is no `negative_prompt`; the prompt says what to avoid.
+- When BytePlus refuses an avatar photo as a real face, Graphed sends it to BytePlus portrait review and continues
+  the same run once it is approved (usually seconds). The result is the MP4 itself, not JSON with `resultUrls`.
 - MiniMax deletes a cloned voice that is not used for about 7 days. If renders fail on the voice, ask the user, then
   `POST /api/voices/default/clone {confirm: true}` (the sample is `app/seed/voice-ref.mp3`).
 - fal does not accept `data:` URLs (audio goes to storage first). The LLM proxy rejects some default User-Agents;

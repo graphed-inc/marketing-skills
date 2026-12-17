@@ -1,5 +1,4 @@
-// Every paid call goes through here: Graphed Tools (fal TTS / whisper / voice clone, kie Seedance / Kling,
-// ScrapeCreators Reddit) and the Graphed OpenRouter LLM proxy. Billed to the Graphed account's credits.
+// Every paid call goes through here: Graphed Tools (kie Nano Banana scenes, fal BiRefNet cutouts) and the Graphed OpenRouter LLM proxy. Billed to the Graphed account's credits.
 import { Graphed } from "@graphed-inc/sdk";
 import { createHash } from "node:crypto";
 

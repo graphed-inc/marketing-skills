@@ -57,10 +57,16 @@ const base = `http://127.0.0.1:${files.address().port}`;
 
 const SCRIPT = "My front desk missed a third of our calls. Then I found Acme. Now every call gets answered. If your phones ring off the hook, click the link.";
 const calls = [];
-setFake(async (id, input) => {
+const seedanceInputs = [];
+setFake(async (id, input, key, opts) => {
   calls.push(id);
   if (id.includes("speech")) return { audio: { url: `${base}/tts.mp3` } };
-  if (id.includes("seedance") || id.includes("kling")) return { resultUrls: [`${base}/take.mp4`] };
+  // bytedance:seedance-* results are the video file itself: the client asks for its link (file: true)
+  if (id.includes("seedance")) {
+    seedanceInputs.push({ input, file: opts && opts.file });
+    return { url: `${base}/take.mp4` };
+  }
+  if (id.includes("kling")) return { resultUrls: [`${base}/take.mp4`] };
   if (id.includes("reddit/search")) return { posts: [{ id: "p1", subreddit: "smallbusiness", title: "front desk missing calls every day", selftext: "we miss calls",
     url: "https://www.reddit.com/r/smallbusiness/comments/p1/x/", num_comments: 9, score: 5 }] };
   if (id.includes("reddit/post/comments")) return { comments: [{ author: "a", score: 3, body: "we lose patients when nobody picks up" }] };
@@ -183,7 +189,16 @@ v = await one("SELECT * FROM videos WHERE id = $1", [s.ids[0]]);
 await renderVideo(v, { heavy });
 v = await one("SELECT * FROM videos WHERE id = $1", [v.id]);
 ok(v.keys.final && Array.isArray(v.report.unfixed) && v.report.unfixed.length === 0, `seedance + fixer: clean report (${JSON.stringify(v.report).slice(0, 120)})`);
-ok(calls.filter((c) => c.includes("seedance")).length === 1 && calls.includes("kie:bytedance/seedance-2-5"), "one seedance call, on kie");
+ok(calls.filter((c) => c.includes("seedance")).length === 1 && calls.includes("bytedance:seedance-2-5"), "one seedance call, on ByteDance");
+{
+  const sd = seedanceInputs[seedanceInputs.length - 1];
+  const i = sd.input;
+  ok(sd.file === true, "seedance result is read as a file link");
+  ok(i.image_urls?.length === 1 && i.audio_urls?.length === 1 && i.ratio === "9:16" && i.resolution === "480p",
+    "seedance uses ModelArk field names (image_urls, audio_urls, ratio)");
+  ok(!("reference_image_urls" in i) && !("reference_audio_urls" in i) && !("aspect_ratio" in i) && !("negative_prompt" in i),
+    "no kie-only fields (ModelArk ignores them and renders a stranger)");
+}
 
 // garbled take: most words wrong after the fix -> wrong_pct over the bad-take line
 garble = true;

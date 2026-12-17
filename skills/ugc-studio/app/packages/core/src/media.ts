@@ -38,7 +38,7 @@ export async function spoken(text) {
 
 // ---- numbers from ugc-video's make_ugc.py ----
 export const TARGET = 29.0, MAX_TEMPO = 1.10, WORDS_PER_SEC = 3.6;
-export const CREDITS = { seedance: 16.1, kling: 4.0 }; // per second; 1 credit = 1 cent
+export const CREDITS = { seedance: 11.95, kling: 4.0 }; // per second; 1 credit = 1 cent
 export const TTS_PER_1K_CHARS = 11.5;
 
 export function estimate(words, chars, engine) {
