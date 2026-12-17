@@ -6,15 +6,21 @@
       "version": "0.2.0",
       "path": "scaffold",
       "description": "Minimal marketing-software spine: Postgres + cron job + Next.js dashboard"
+    },
+    {
+      "name": "app",
+      "version": "0.2.0",
+      "path": "scaffold-app",
+      "description": "Graphed Cloud App starter with a Nuxt dashboard and example queries and actions."
     }
   ],
   "plugins": [],
   "skills": [
     {
       "name": "seo",
-      "version": "0.4.0",
+      "version": "0.6.0",
       "path": "skills/seo",
-      "summary": "SEO agent: keyword queue, AI article drafts, CMS publishing, published-article refresh, dashboard overview",
+      "summary": "Turn SEO research into briefs, Markdown articles, and WordPress drafts.",
       "thumbnails": {
         "light": "thumbnails/light.webp",
         "dark": "thumbnails/dark.webp"
@@ -22,9 +28,9 @@
     },
     {
       "name": "google-ads",
-      "version": "0.2.0",
+      "version": "0.4.0",
       "path": "skills/google-ads",
-      "summary": "Google Ads agent: daily Testing → Winners loop, locked Mastra tools, KPI + sessions dashboard",
+      "summary": "Review Testing and Winners performance and export approved Google Ads proposals.",
       "thumbnails": {
         "light": "thumbnails/light.webp",
         "dark": "thumbnails/dark.webp"
@@ -32,9 +38,9 @@
     },
     {
       "name": "outbound",
-      "version": "0.2.0",
+      "version": "0.4.0",
       "path": "skills/outbound",
-      "summary": "Cold outbound agent: Instantly campaigns, one playbook document each, draft or auto-send replies",
+      "summary": "Manage Instantly campaigns, playbooks, and reply drafts in a Cloud App.",
       "thumbnails": {
         "light": "thumbnails/light.webp",
         "dark": "thumbnails/dark.webp"
@@ -42,9 +48,9 @@
     },
     {
       "name": "analytics-dashboard",
-      "version": "0.6.3",
+      "version": "0.8.0",
       "path": "skills/analytics-dashboard",
-      "summary": "Build an analytics dashboard from the data in your warehouse",
+      "summary": "Build read-only analytics boards from your Graphed warehouse.",
       "thumbnails": {
         "light": "thumbnails/light.webp",
         "dark": "thumbnails/dark.webp"
@@ -102,9 +108,9 @@
     },
     {
       "name": "enrichment-tables",
-      "version": "0.1.1",
+      "version": "0.3.0",
       "path": "skills/enrichment-tables",
-      "summary": "Deploy a hosted Clay-style enrichment table: lead search, email/phone waterfalls verified with MillionVerifier, company data, AI web research, formulas, HTTP columns, CSV",
+      "summary": "Enrich people and company sheets with lead search, formulas, and CSV export.",
       "thumbnails": {
         "light": "thumbnails/light.webp",
         "dark": "thumbnails/dark.webp"
@@ -142,9 +148,9 @@
     },
     {
       "name": "ad-spy",
-      "version": "0.2.0",
+      "version": "0.4.0",
       "path": "skills/ad-spy",
-      "summary": "Deploy a hosted ad spy app: daily Meta, Google and LinkedIn ad library pulls, creatives in project storage, Gemini transcripts and tags in Postgres, a screenshot and conversion grade of every landing page competitor ads point to, and a persona-matrix heat map of customer demand vs competitor ads",
+      "summary": "Track competitor ads and compare their messaging with buyer research.",
       "thumbnails": {
         "light": "thumbnails/light.webp",
         "dark": "thumbnails/dark.webp"
@@ -162,9 +168,9 @@
     },
     {
       "name": "ai-seo-tool",
-      "version": "0.1.0",
+      "version": "0.3.0",
       "path": "skills/ai-seo-tool",
-      "summary": "Deploy a hosted SEO app with an MCP server: site and keyword research, SERP link barrier, backlinks, AI mentions, keyword lists, keyword and link gap, daily rank tracker, Search Console + GA4 from the warehouse, site audit with Lighthouse, AI visibility, and a local rank grid, on DataForSEO and Serper through Graphed Tools",
+      "summary": "Research keywords, backlinks, rankings, and site health in a Cloud App.",
       "thumbnails": {
         "light": "thumbnails/light.webp",
         "dark": "thumbnails/dark.webp"
@@ -182,9 +188,9 @@
     },
     {
       "name": "ai-search",
-      "version": "0.2.0",
+      "version": "0.4.0",
       "path": "skills/ai-search",
-      "summary": "Deploy a hosted AI search tracker with an MCP server: buyer prompts from 'best X for Y' searches with volume asked on ChatGPT, Google AI Overview, AI Mode, Gemini, Copilot (cloro through Graphed Tools), Perplexity and Claude; mentions, position, sentiment, cited pages and wrong claims per answer; GA4 + Search Console from the warehouse joined per page; opt-in schedules held to a daily credit limit",
+      "summary": "Track brand mentions, citations, and competitors across AI answers.",
       "thumbnails": {
         "light": "thumbnails/light.webp",
         "dark": "thumbnails/dark.webp"

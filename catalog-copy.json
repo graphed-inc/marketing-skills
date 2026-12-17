@@ -2,29 +2,29 @@
   "seo": {
     "title": "SEO",
     "outcome": "Grow traffic with SEO content",
-    "detail": "Research keywords and publish articles.",
-    "summary": "Researches keywords and drafts articles. When you connect Ghost, WordPress, or Strapi, it can publish them, and it can refresh posts that are already live.",
+    "detail": "Create briefs, articles, and WordPress drafts.",
+    "summary": "Turns an SEO Research keyword queue into briefs and versioned Markdown, with optional delivery as WordPress drafts.",
     "themes": ["SEO", "Content"]
   },
   "google-ads": {
     "title": "Google Ads",
     "outcome": "Improve my Google Ads",
-    "detail": "Review spend, keywords, and performance.",
-    "summary": "Reviews the Google Ads account every day and lines up budget moves, winning keywords, and search terms to stop paying for. Nothing in the account changes until you turn that on.",
+    "detail": "Review spend, keywords, and search terms.",
+    "summary": "Reviews Testing, Winners, and Brand performance from your warehouse and exports approved keyword, negative, and budget proposals for Google Ads Editor.",
     "themes": ["Ads"]
   },
   "outbound": {
     "title": "Cold email",
     "outcome": "Send cold emails",
-    "detail": "Build and run outbound campaigns.",
-    "summary": "Connects to Instantly, keeps a playbook for each campaign, and drafts replies or sends them for you.",
+    "detail": "Manage campaign playbooks and draft replies.",
+    "summary": "Connects to Instantly so you can review campaigns and leads, write a playbook per campaign, and draft, approve, or automate replies.",
     "themes": ["Outbound"]
   },
   "analytics-dashboard": {
     "title": "Analytics Dashboard",
     "outcome": "Build an analytics dashboard",
-    "detail": "See your metrics in one place.",
-    "summary": "Build an analytics dashboard from the data in your warehouse.",
+    "detail": "Build date-filtered boards from your warehouse.",
+    "summary": "Builds read-only boards with metric totals, trends, and breakdowns from your Graphed warehouse.",
     "themes": ["Analytics"],
     "lead": true
   },
@@ -68,8 +68,8 @@
   "enrichment-tables": {
     "title": "Enrichment tables",
     "outcome": "Enrich my leads",
-    "detail": "Add more context to your lead lists.",
-    "summary": "Deploys a spreadsheet for lead lists. Each column finds something for every row: people, work emails, phone numbers, company data, or AI research, and you export the result as CSV.",
+    "detail": "Add company or contact data to a list.",
+    "summary": "Imports a CSV or finds leads, runs enrichment columns on selected rows, and exports the results as CSV.",
     "themes": ["Outbound"]
   },
   "static-ads": {
@@ -96,8 +96,8 @@
   "ad-spy": {
     "title": "Ad spy",
     "outcome": "Spy on competitor ads",
-    "detail": "See what they run and the gaps they leave.",
-    "summary": "Deploys a competitor ad library that pulls Meta, Google and LinkedIn ads every day, grades every landing page those ads send traffic to, and maps what your buyers say that no competitor ad says yet, with ad ideas for each gap.",
+    "detail": "See rival ads and what buyers still ask for.",
+    "summary": "Tracks competitor ads across Meta, Google, and LinkedIn, compares their messages with buyer research, and drafts concepts for gaps.",
     "themes": ["Ads", "Creative"]
   },
   "ai-video-editor": {
@@ -110,8 +110,8 @@
   "ai-seo-tool": {
     "title": "AI SEO tool",
     "outcome": "Research my SEO and competitors",
-    "detail": "Keywords, backlinks, rankings and AI search in one app.",
-    "summary": "Deploys an SEO app for your team and your agent. Research keywords, backlinks and competitors, find the keywords and links they have that you don't, track rankings every day, and see where AI answers mention you.",
+    "detail": "Explore keywords, backlinks, rankings, and site health.",
+    "summary": "Finds keyword and backlink opportunities, tracks rankings, and reviews site health alongside Search Console and GA4 data.",
     "themes": ["SEO", "Analytics"]
   },
   "ai-marketing-agent": {
@@ -124,8 +124,8 @@
   "ai-search": {
     "title": "AI search",
     "outcome": "See if AI recommends my brand",
-    "detail": "ChatGPT, Google AI, Gemini, Copilot, Perplexity and Claude answers, tracked.",
-    "summary": "Deploys an AI search tracker for your team and your agent. See how often ChatGPT, Google AI, Gemini, Copilot, Perplexity and Claude name you or a competitor for the questions your buyers ask, which pages they cite, and how many visits AI sends you.",
+    "detail": "Track brand mentions and citations in AI answers.",
+    "summary": "Checks buyer prompts on selected AI search engines and reports brand and competitor mentions, cited pages, and opportunities to improve visibility.",
     "themes": ["SEO", "Analytics"]
   },
   "tam-map": {

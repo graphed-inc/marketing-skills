@@ -1,0 +1,10 @@
+packages:
+  - "."
+
+# Wait 24 hours before installing a new npm release, as Graphed's builder does.
+# Graphed's own packages install as soon as they are published.
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - "@graphed/*"
+  - "@graphed-inc/*"
+  - "@graphed-plugins/*"

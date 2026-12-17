@@ -1,17 +1,18 @@
 ---
 name: google-ads
-description: "When the user wants a daily Google Ads review, budget moves, winning keywords, or search terms to stop paying for, or asks to set up Google Ads: follow AGENT.md in this skill and adapt files/ into the project. Nothing in the Ads account changes until writes are turned on. For static Meta ads, see static-ads."
+description: "When the user wants a Google Ads review, budget moves, winning keywords, or search terms to stop paying for: add Google Ads to a Graphed Cloud App. Review warehouse performance, approve proposals, and export changes for Google Ads Editor. For static Meta ads, see static-ads."
 ---
 
 # Google Ads
 
-This skill is the Google Ads kit. The runbook, reference source, and `graphed.yaml` fragment are in this directory.
+Add Google Ads to a Graphed Cloud App. Reviews Testing, Winners, and Brand performance from your warehouse and exports approved keyword, negative, and budget proposals for Google Ads Editor.
 
-1. Read `AGENT.md` and follow it in order, including the verification checklist.
-2. Adapt `files/` into the project. Do not rewrite them from scratch.
-3. Merge `manifest.yaml` into `graphed.yaml`.
-4. Read `kit.yaml` for the secrets. Set them with `graphed secrets set`.
+1. Follow [AGENT.md](AGENT.md) to integrate the plugin and deploy the App.
+2. Work through setup with the user. Say the estimated credit cost before
+   starting paid work or enabling its schedule.
+3. Verify the deployed result and share the App URL.
 
 ## About Graphed
 
-Graphed is a marketing cloud. It includes the infrastructure for an agent to do marketing: a data warehouse, data pipelines, a Postgres database, cron jobs, runtime servers, a tool catalog, custom domains, and internal app tooling.
+Graphed is a marketing cloud with a data warehouse, pipelines, tools, and
+hosting for Apps.

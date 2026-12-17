@@ -1,0 +1,1 @@
+ALTER TABLE "ai-search"."tool_calls" ADD COLUMN "estimated" boolean DEFAULT false NOT NULL;

@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Every paid call goes through here: Graphed Tools (fal TTS / whisper / voice clone, kie Seedance / Kling,
+// Every paid call goes through here: Graphed Tools (fal TTS / whisper / voice clone, ByteDance Seedance, kie Kling,
 // ScrapeCreators Reddit) and the Graphed OpenRouter LLM proxy. Billed to the Graphed account's credits.
 import { Graphed } from "@graphed-inc/sdk";
 import { z } from "zod";
@@ -32,8 +32,10 @@ function retryableError(e) {
 // start (idempotency key) → wait → download. A replayed key returns the finished run for free, so a
 // worker restart mid-Seedance does not pay twice. A 429 / 5xx while starting, waiting or downloading
 // retries that same key and run. A new key (a second paid run) is used only after that run has failed.
-export async function tool(id, input, key, { timeoutSeconds = 900 } = {}) {
-  if (fakeTool) return fakeTool(id, input, key);
+// file: true is for tools whose result is the file itself (bytedance:seedance-*): it returns { url } (a
+// presigned link to the result) instead of parsing the result as JSON.
+export async function tool(id, input, key, { timeoutSeconds = 900, file = false } = {}) {
+  if (fakeTool) return fakeTool(id, input, key, { file });
   let attempt = 0;
   let runId = null;
   let idem = key ? key.slice(0, 200) : undefined;
@@ -49,6 +51,10 @@ export async function tool(id, input, key, { timeoutSeconds = 900 } = {}) {
       if (run.status !== "ready") {
         failedRun = true;
         throw new Error(`${id} ${run.status}: ${run.statusMessage || "no result"}`);
+      }
+      if (file) {
+        if (!run.result || !run.result.url) throw new Error(`${id}: the run has no result file`);
+        return { url: run.result.url };
       }
       return await graphed.tools.downloadResult(runId, { timeoutMs: 5 * 60_000 });
     } catch (e) {

@@ -14,55 +14,24 @@ repository named `graphed-inc/registry`; that removes the redirect. To
 develop against a local checkout, use `--registry <path>` /
 `GRAPHED_REGISTRY`.
 
-## Mental model
+## Scaffolds and skills
 
-The consumer of a kit skill is an **agent**. SEO, Google Ads, and cold email
-are skills in `skills/`, installed as `/graphed:seo`, `/graphed:google-ads`,
-and `/graphed:outbound`:
+This registry publishes on the `apps` branch. `scaffold/` is the default
+project base. `scaffold-app/` is the Cloud App starter, selected with
+`graphed init --scaffold app --no-register`. Each scaffold has its own
+`scaffold.yaml` and template tree under `files/`. Skills are installed
+separately. An App skill tells the agent which scaffold to select when it
+starts an App.
 
-- `SKILL.md` — the installed skill. It points at the files below.
-- `kit.yaml` — what the kit provides and which secrets it needs
-- `AGENT.md` — the integration runbook the agent follows
-- `README.md` — human-facing overview
-- `manifest.yaml` — `graphed.yaml` fragment the agent merges by hand
-- `files/` — tested reference source the agent adapts into the host project
+Each skill has a `SKILL.md` with the same name as its directory and its
+counterpart in the projects registry. An App skill keeps its integration
+steps in `AGENT.md` and its plugin source in `files/plugins/<plugin>/`.
+Add the plugin as a local package, register it in `graphed.config.ts`, and
+add its Nuxt layer in `web/nuxt.config.ts`. The cloud builder supplies the
+App SDK and build tools. Keep npm aliases pinned for the published UI packages.
 
-The agent follows `AGENT.md`. Verification checklists there are the quality bar.
-
-## Layout
-
-```
-index.json               # catalog of scaffolds and skills. plugins is empty.
-scaffold/
-  scaffold.yaml          # { name, version, description }
-  files/                 # template tree; __PROJECT_SLUG__ / __PROJECT_NAME__ tokens
-skills/
-  <name>/
-    SKILL.md             # hand-authored workflow; installed as /graphed:<name>
-    AGENT.md             # kit runbook, when this skill integrates into a project
-    kit.yaml             # secrets and jobs for a kit skill
-    manifest.yaml        # graphed.yaml fragment for a kit skill
-    files/               # reference source for a kit skill
-    thumbnails/          # light.webp + dark.webp, the skill's card on graphed.com/skills
-.claude-plugin/
-  marketplace.json       # `/plugin marketplace add graphed-inc/marketing-skills`
-  plugin.json            # plugin `marketing-skills`, skills from ./skills/
-.codex-plugin/
-  plugin.json            # same plugin for Codex
-.agents/plugins/
-  marketplace.json       # Codex marketplace entry
-```
-
-The plugin manifests let people install every skill without the CLI:
-`npx skills add graphed-inc/marketing-skills`, `/plugin install
-marketing-skills@graphed` in Claude Code, or the Codex marketplace. The
-plugin is named `marketing-skills`, not `graphed`, so it never collides with
-the `graphed` plugin that `graphed skills sync` writes. Bump `version` in
-the three manifests when skills change in a way users should pull.
-
-SEO, Google Ads, and cold email are skills (`/graphed:seo`,
-`/graphed:google-ads`, `/graphed:outbound`). Their `AGENT.md` is the
-integration runbook. The `plugins` array in `index.json` is empty.
+Classic project skills may instead ship standalone `app/` directories or
+templates to adapt into the projects scaffold.
 
 ## Catalog
 
@@ -114,60 +83,24 @@ type that still reads at a third of the size.
    confirms the README catalog matches `index.json`. `graphed skills sync --registry <path>`
    checks each `SKILL.md` name. The `graphed plugins` commands, including
    `plugins validate`, are removed.
-2. **Plugins target the scaffold's conventions.** Reference code in `files/`
-   must integrate cleanly into a project born from the current scaffold — an
-   npm-workspace layout where domain logic lives in `packages/core`
-   (numbered TypeScript Kysely migrations in `packages/core/src/migrations/`,
-   table types registered once in `packages/core/src/db/types.ts`, env via
-   zod `envSlice()`), job entrypoints in `packages/jobs/src/`, and dashboard
-   pages in `packages/dashboard/app/` (nav registry:
-   `packages/dashboard/lib/plugins.ts`). Dashboard UI is shadcn/ui — plugin
-   pages compose `components/ui/*` and add missing ones via the shadcn CLI.
-   The catalog table in `README.md` lists what ships today.
-   Declare `compat.scaffold` as a minimum version.
-3. **No dry-run gates.** Plugins work end-to-end out of the box — clients
-   should never have to learn a "safe mode" flag. Safety comes from the
-   default configuration instead: a plugin's default config must not write
-   to external platforms (e.g. the seo kit's `cms.type: "none"` generates
-   drafts only), and the AGENT.md verification steps exercise that default
-   before any real credential is added.
-4. **Secrets are declared, never hardcoded.** Every secret the kit needs goes
-   in `kit.yaml` `secrets:` with a description. The skill tells the agent
-   to set them with `graphed secrets set`.
-5. **AGENT.md is a runbook, not an essay.** Ordered steps, the decisions the
-   agent must ask the user (e.g. which CMS), exact file destinations, and a
-   closing verification checklist (local compose Postgres first, then deploy).
-6. **Keep `files/` minimal and real.** Distill from production systems; cut
-   entanglement with other channels. Zero-dependency (`fetch`, platform env)
-   is strongly preferred over new npm packages.
-7. **Hand-authored skills are workflow files.** A real workflow lives at
-   `skills/<name>/SKILL.md` with frontmatter `name` equal to the directory.
-   The CLI installs it as `/graphed:<name>` (for example
-   `/graphed:seo`). A kit skill's body points at `AGENT.md`, `files/`, and
-   `manifest.yaml` in the same directory.
-   End every `SKILL.md` with the same About Graphed section the other
-   skills use.
-   Write the `description` as a trigger, at most 1024 characters (the
-   Agent Skills limit; agents cut longer ones): start with "When the user
-   wants …, or asks …:" in the user's own words and the tools they would
-   name ("an Ahrefs alternative"), then say in a sentence or two what the
-   skill does, any cost rule the agent must keep, and which related skill
-   to use instead ("For X, see other-skill."). Keep the full steps in the
-   body.
-8. **Regenerate the catalog.** After adding or editing a plugin or skill in
-   `index.json`, add its marketer title, outcome, sentence, and themes in
-   `catalog-copy.json`, then regenerate the README table before committing.
-   The outcome is what the person wants ("Collect my LinkedIn engagers").
-   Onboarding lists it without a separate form change.
-
-## Versioning
-
-- Every scaffold and skill carries a semver `version`.
-- A generated project is stamped with the scaffold version in its
-  `graphed.yaml` (`scaffold:` block — stripped by the CLI on deploy, never
-  sent to the server).
-- A kit skill declares `compat.scaffold` in `kit.yaml`. The runbook tells
-  the agent to upgrade a `0.1.0` project before integrating.
+2. **Document integration.** Give the exact copy destination, dependency,
+   registration, setup decisions, and verification steps in `AGENT.md`.
+   Keep existing App plugins and Nuxt layers when adding a new one.
+3. **Explain costs before paid work.** Use the current App estimate and ask
+   before enabling a paid schedule or making external writes.
+4. **Keep credentials out of source.** Use the App's external service
+   connections for supported integrations.
+5. **Keep plugin packages self-contained.** Retain the migrations under
+   their original paths and verify the plugin's entry point and Nuxt layer.
+   Include focused offline tests where they help agents adapt the code. Keep
+   their examples and fixtures small and made up. Most need the App SDK and
+   build tools, and the composition tests need the plugins side by side.
+6. **Version every scaffold and skill.** Match scaffold versions in
+   `index.json` and `scaffold.yaml`. Bump a skill's catalog version when
+   its installed content changes.
+7. **Regenerate the catalog.** Update the affected copy in
+   `catalog-copy.json` and run
+   `node scripts/render-registry-catalog.mjs --write registry-apps`.
 
 ## Publishing
 

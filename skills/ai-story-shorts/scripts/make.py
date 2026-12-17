@@ -9,14 +9,13 @@
 
 Options: --account <id> --project <slug> (or GRAPHED_ACCOUNT / GRAPHED_PROJECT; saved after the first run),
          --res 480p|720p (Seedance, default 480p), --parallel N (shots at once, default 4)."""
-import argparse, json, math, os, random, re, subprocess, sys, time, urllib.request
+import argparse, json, math, os, random, re, subprocess, sys, time, urllib.request, uuid
 from concurrent.futures import ThreadPoolExecutor
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAVED = os.path.expanduser("~/.config/graphed/ai-story-shorts.json")
 IMG_TOOL = "kie:gpt-image-2-5-flare-image-to-image"
 VID_TOOL = "bytedance:seedance-2-5"
-VID_FALLBACK = "kie:bytedance/seedance-2-5"
 TTS_TOOL = "fal:fal-ai/minimax/speech-02-hd"
 MUSIC_TOOL = "fal:fal-ai/elevenlabs/music"
 # credits (1 credit ~ 1 cent), Graphed catalog rates, Dec 2026
@@ -85,15 +84,21 @@ def upload(path, key):
 
 
 def run_tool(tool, body, out, timeout=900):
-    """graphed tools run --wait, then poll if --wait timed out. Retries rate limits and 5xx (a failed run bills nothing)."""
+    """graphed tools run --wait, then poll if --wait timed out. Retries rate limits and 5xx (a failed run bills nothing).
+    One idempotency key per run: a retry after a 5xx or a dropped download gets the same run back (free once it has
+    finished) instead of paying for another clip. Only a run that itself ended in failed gets a new key."""
     bf = out + ".body.json"
     json.dump(body, open(bf, "w"), indent=1)
     last = ""
+    # Shorten only the prefix: the UUID must survive, or every retry shares one key.
+    new_key = lambda: f"ai-story-shorts/{os.path.basename(out)}"[:167] + "/" + uuid.uuid4().hex
+    key = new_key()
     for attempt in range(5):
         if os.path.exists(out):
             os.remove(out)
         r = subprocess.run(["graphed", "tools", "run", tool, "--body-file", bf, "--wait", "--timeout", str(timeout), "--out", out,
-                            "--account", CTX["account"], "--project", CTX["project"]], capture_output=True, text=True)
+                            "--idempotency-key", key, "--account", CTX["account"], "--project", CTX["project"]],
+                           capture_output=True, text=True)
         lg = r.stdout + r.stderr
         run = re.search(r"trn_[a-z0-9]+", lg)
         tries = 0
@@ -107,6 +112,8 @@ def run_tool(tool, body, out, timeout=900):
         if os.path.exists(out) and os.path.getsize(out) > 0:
             return out
         last = lg[-500:]
+        if re.search(r"ended in (failed|aborted)", lg):
+            key = new_key()  # that run is over; replaying its key would only return the failure again
         if not re.search(r"\b50[0234]\b|timeout|ECONNRESET|Internal Server Error|rate|frequency|too high|try again", lg, re.I):
             break
         time.sleep(20 * (attempt + 1) + random.uniform(0, 15))
@@ -143,22 +150,16 @@ def video(path, first_frame_url, prompt, seconds, res):
     # first-frame Seedance must use the adaptive ratio (the still's own 9:16); 9:16 is refused
     body = {"prompt": prompt, "first_frame_url": first_frame_url, "resolution": res, "ratio": "adaptive", "duration": seconds,
             "generate_audio": False, "watermark": False, "output_format": "mp4"}
-    try:
-        tmp = path + ".result"
-        run_tool(VID_TOOL, body, tmp, 900)
-        if open(tmp, "rb").read(64).lstrip().startswith(b"{"):
-            d = json.load(open(tmp))
-            fetch(d.get("url") or d.get("video_url"), path)
-        else:  # the tool wrote the video file itself
-            os.replace(tmp, path)
-    except Exception as e:
-        log("BytePlus failed, using kie:", str(e)[:160])
-        kb = {"prompt": prompt, "first_frame_url": first_frame_url, "resolution": res, "aspect_ratio": "adaptive",
-              "duration": seconds, "generate_audio": False, "output_format": "mp4"}
-        out = path + ".kie.json"
-        run_tool(VID_FALLBACK, kb, out, 1200)
-        d = json.load(open(out))
-        fetch((d.get("resultUrls") or [None])[0], path)
+    tmp = path + ".result"
+    run_tool(VID_TOOL, body, tmp, 900)  # run_tool retries BytePlus "Internal Server Error" (a failed run bills nothing)
+    if open(tmp, "rb").read(64).lstrip().startswith(b"{"):
+        d = json.load(open(tmp))
+        url = d.get("url") or d.get("video_url")
+        if not url:
+            raise RuntimeError(f"no video url: {str(d)[:300]}")
+        fetch(url, path)
+    else:  # the tool wrote the video file itself
+        os.replace(tmp, path)
     return path
 
 

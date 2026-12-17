@@ -5,7 +5,7 @@
   1 script         quotes removed, numbers spelled out, word count
   2 MP3            fal MiniMax TTS with the avatar's cloned voice (Graphed Tools)
   3 fit            pause trim + atempo to <= 29.0 s (cap 1.10x), local ffmpeg
-  4 Seedance 2.5   kie, 480p, [Image1] avatar + [Audio1] MP3, bundled prompt, no pronunciation hints (Graphed Tools)
+  4 Seedance 2.5   ByteDance ModelArk, 480p, [Image1] avatar + [Audio1] MP3, bundled prompt, no pronunciation hints (Graphed Tools)
   5 check          local whisper on the render and the MP3, compared with the script
   6 fix            wrong words spliced from the MP3, stutters cut as jump cuts, each one re-checked
   7 upscale        resize-grain.sh to 1080x1920
@@ -23,7 +23,7 @@ Usage:
 Output: ./ugc-videos/<slug>/<slug>.mp4 + raw-480p.mp4, fixed-480p.mp4, voice.mp3, script*.txt, check.json,
 seedance.body.json
 """
-import argparse, json, math, os, re, shutil, subprocess, sys, time, urllib.request
+import argparse, json, math, os, re, shutil, subprocess, sys, time, urllib.request, uuid
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -39,12 +39,10 @@ SAVED = Path.home() / ".config" / "graphed" / "ugc-video.json"
 MODEL = os.path.expanduser(os.environ.get("WHISPER_MODEL", "~/whisper-models/ggml-small.bin"))
 
 TTS = "fal:fal-ai/minimax/speech-02-hd"
-SEEDANCE = "kie:bytedance/seedance-2-5"
+SEEDANCE = "bytedance:seedance-2-5"
 TARGET, MAX_TEMPO = 29.0, 1.10
 WORDS_PER_SEC = 3.6           # the clone at speed 1.0, measured on 6 scripts
-SEEDANCE_CREDITS_PER_SEC = 16.1  # 480p estimate: Graphed 720p rate x kie 480p/720p ratio; 1 credit = 1 cent
-NEG = ("text overlay, subtitles, captions, logo, watermark, extra people, cartoon, distorted hands, split screen, "
-       "b-roll cutaway, halo, glow around head, bright outline, rim light, aura, lens flare, glowing edges")
+SEEDANCE_CREDITS_PER_SEC = 11.95  # bytedance:seedance-2-5 at 480p 9:16, measured Dec 2026; 1 credit = 1 cent
 CTX = {}
 
 
@@ -142,6 +140,29 @@ def tool(name, body, out_dir, tag, timeout):
                 raise
             log(f"  Graphed API {re.search(r'50[24]', str(e)).group(0)}, retrying")
             time.sleep(10)
+
+
+def tool_file(name, body, out_dir, tag, timeout, path):
+    """Like tool(), for tools whose result is the file itself (bytedance:seedance-*): writes it to path.
+    One idempotency key per call: a retry after a 502/504 (while submitting, waiting or downloading) gets the same
+    run back, free once it has finished, instead of paying for another render. A new call (--rerender) is a new key."""
+    (out_dir / f"{tag}.body.json").write_text(json.dumps(body, indent=1))
+    tmp = path.with_name(path.name + ".part")
+    # Shorten only the prefix: the UUID must survive, or every call for a long --slug shares one key.
+    key = f"ugc-video/{out_dir.name}/{tag}"[:167] + "/" + uuid.uuid4().hex
+    for attempt in range(3):
+        try:
+            graphed("tools", "run", name, "--body-file", out_dir / f"{tag}.body.json", "--wait",
+                    "--timeout", str(timeout), "--idempotency-key", key, "--out", tmp)
+            break
+        except RuntimeError as e:
+            if not re.search(r"\b50[24]\b", str(e)) or attempt == 2:
+                raise
+            log(f"  Graphed API {re.search(r'50[24]', str(e)).group(0)}, retrying")
+            time.sleep(10)
+    if not tmp.exists() or tmp.stat().st_size < 10000 or tmp.read_bytes()[:64].lstrip().startswith(b"{"):
+        raise RuntimeError(f"{name} returned no video: {tmp.read_bytes()[:300] if tmp.exists() else 'no file'}")
+    tmp.replace(path)
 
 
 def fetch(url, path):
@@ -305,11 +326,13 @@ def main():
         im = upload(image, f"{key}/avatar{image.suffix.lower()}", "image/png" if image.suffix.lower() == ".png" else "image/jpeg")
         prompt = template.format(dialogue=dialogue, duration=seconds, speaker=meta["speaker"])
         log(f"4 Seedance: {seconds}s at 480p, ~{seconds * SEEDANCE_CREDITS_PER_SEC:.0f} credits, usually 5-10 min")
-        res = tool(SEEDANCE, {"prompt": prompt, "negative_prompt": NEG, "reference_image_urls": [im],
-                              "reference_audio_urls": [au], "resolution": "480p", "aspect_ratio": "9:16",
-                              "duration": seconds, "generate_audio": True, "output_format": "mp4"},
-                   out, "seedance", 1800)
-        fetch(res["resultUrls"][0], raw_v)
+        # ModelArk field names (image_urls / audio_urls / ratio). kie's reference_*_urls and aspect_ratio are
+        # ignored without an error, and the result is a paid text-to-video of a stranger. ModelArk has no
+        # negative_prompt: the "no text overlays, no halo, ..." lines are in prompts/seedance.txt.
+        tool_file(SEEDANCE, {"prompt": prompt, "image_urls": [im], "audio_urls": [au], "resolution": "480p",
+                             "ratio": "9:16", "duration": seconds, "generate_audio": True, "watermark": False,
+                             "output_format": "mp4"},
+                  out, "seedance", 1800, raw_v)
         log(f"4 Seedance: done, {dur(raw_v):.2f}s")
     else:
         log("4 Seedance: reusing raw-480p.mp4 (use --rerender for a new take, only after the person says yes)")

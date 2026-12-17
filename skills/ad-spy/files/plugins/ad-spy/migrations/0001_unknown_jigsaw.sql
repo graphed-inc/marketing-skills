@@ -1,0 +1,1 @@
+ALTER TABLE "ad-spy"."tool_calls" ADD COLUMN "estimated" boolean DEFAULT false NOT NULL;

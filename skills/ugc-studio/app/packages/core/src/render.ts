@@ -1,7 +1,7 @@
 // @ts-nocheck
 // One video, script in → MP4 out. Port of ugc-video's make_ugc.py:
 //   1 spoken text   2 TTS (fal MiniMax, avatar's shared voice)   3 fit ≤29 s (pause trim + atempo ≤1.10)
-//   4 Seedance 2.5 480p (kie) or Kling Avatar 720p   5-6 word check + fix (engine/fix_words.py, graphed:transcription)
+//   4 Seedance 2.5 480p (ByteDance ModelArk) or Kling Avatar 720p (kie)   5-6 word check + fix (engine/fix_words.py, graphed:transcription)
 //   7 upscale (resize + grain, no AI)
 // Every finished step stores its file key in videos.keys, so a restart resumes where it stopped, and paid
 // tool calls use idempotency keys (a replay returns the finished run for free).
@@ -18,11 +18,9 @@ import { makePoster } from "./links";
 import { coreEnv, txToken } from "./config";
 
 const TTS = "fal:fal-ai/minimax/speech-02-hd";
-const SEEDANCE = "kie:bytedance/seedance-2-5";
+const SEEDANCE = "bytedance:seedance-2-5";
 const KLING = "kie:kling/ai-avatar-standard";
 const TRANSCRIBE = "graphed:transcription";
-const NEG = "text overlay, subtitles, captions, logo, watermark, extra people, cartoon, distorted hands, split screen, " +
-  "b-roll cutaway, halo, glow around head, bright outline, rim light, aura, lens flare, glowing edges";
 // More than this share of the script wrong after the fix = a failed take (status bad_take, not done).
 export const BAD_TAKE = 0.2;
 
@@ -209,11 +207,15 @@ export async function renderVideo(v, { heavy, holder = null }) {
       await log(`Seedance: ${seconds}s at 480p, ~${Math.round(seconds * CREDITS.seedance)} credits, usually 5-10 min`);
       const dialogue = v.brand ? sp.spoken.replace(new RegExp(`\\b${v.brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "g"), v.brand.toUpperCase()) : sp.spoken;
       const p = prompt("seedance.txt").replace("{dialogue}", dialogue).replace("{duration}", String(seconds));
-      res = await tool(SEEDANCE, { prompt: p, negative_prompt: NEG, reference_image_urls: [im], reference_audio_urls: [au],
-        resolution: "480p", aspect_ratio: "9:16", duration: seconds, generate_audio: true, output_format: "mp4" },
-        tag("seedance"), { timeoutSeconds: 1800 });
+      // ModelArk field names: image_urls / audio_urls / ratio. kie's reference_*_urls and aspect_ratio are
+      // ignored without an error, which renders a paid text-to-video of a stranger. ModelArk has no
+      // negative_prompt: the "no captions, no halo, ..." lines live in prompts/seedance.txt.
+      res = await tool(SEEDANCE, { prompt: p, image_urls: [im], audio_urls: [au],
+        resolution: "480p", ratio: "9:16", duration: seconds, generate_audio: true, watermark: false, output_format: "mp4" },
+        // A new key: a replay of a kie-era "seedance" key with another tool is refused as a mismatch.
+        tag("seedance-bytedance"), { timeoutSeconds: 1800, file: true });
     }
-    const raw = await store.download(res.resultUrls[0], join(dir, "raw.mp4"));
+    const raw = await store.download(kling ? res.resultUrls[0] : res.url, join(dir, "raw.mp4"));
     await save("raw", raw, { credits: (kling ? vsecs * CREDITS.kling : seconds * CREDITS.seedance) + sp.spoken.length * 0.0115 });
     await log(`take: ${(await duration(raw)).toFixed(2)}s`);
   }

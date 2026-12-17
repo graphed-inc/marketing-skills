@@ -106,7 +106,7 @@ If the user gives a video in the style they want, look at frames from it, but **
 ## Known limits
 
 - GPT Image rate-limits at about 30 calls at once ("call frequency is too high"). The script retries with a back-off. Do not run more than about 20 shots across all shorts at the same time.
-- Seedance on BytePlus sometimes answers "Internal Server Error" for a still with many people in it. The script then uses the same model on kie. Failed runs bill nothing.
+- Seedance on BytePlus sometimes answers "Internal Server Error" for a still with many people in it. The script tries that shot again (up to 5 times, with a back-off). Failed runs bill nothing. If a shot still fails, simplify the still (fewer people) and `redo` it.
 - First-frame Seedance needs the `adaptive` ratio; a fixed 9:16 is refused. The stills are already 9:16.
 - Storage links last at most 1 hour, so the script uploads and signs each still right before its clip.
 - A shot shorter than 4 seconds still renders 4 seconds of video (the minimum), so many very short shots raise the cost.

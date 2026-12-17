@@ -1,0 +1,1 @@
+ALTER TABLE "seo-writer"."tool_calls" ADD COLUMN "estimated" boolean DEFAULT false NOT NULL;

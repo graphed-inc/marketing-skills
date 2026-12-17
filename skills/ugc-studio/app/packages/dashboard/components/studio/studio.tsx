@@ -528,7 +528,7 @@ export function Studio() {
           </div>
           <div className="sb-foot">
             <button className="btn btn-outline btn-sm btn-block" onClick={() => void newBoard()}><Plus />New campaign</button>
-            <div className="fine">Seedance 2.5 · about $4.80 per 30 s</div>
+            <div className="fine">Seedance 2.5 · about $3.60 per 30 s</div>
           </div>
         </aside>
         <main>

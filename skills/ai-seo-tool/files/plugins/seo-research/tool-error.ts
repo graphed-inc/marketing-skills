@@ -1,0 +1,26 @@
+import { formatBilledCredits } from "./ai-cost.js";
+import { z } from "zod";
+
+export const oversizedResult = z.object({
+  name: z.literal("ToolResultTooLargeError"),
+  run: z.string().min(1),
+  billedMicros: z.number().nonnegative().nullable(),
+});
+
+export function oversizedToolResult(
+  tool: string,
+  error: Parameters<typeof oversizedResult.safeParse>[0],
+) {
+  const parsed = oversizedResult.safeParse(error);
+  if (!parsed.success) return;
+  const { run, billedMicros } = parsed.data;
+  const bill =
+    billedMicros === null
+      ? "billing pending"
+      : `billed ${formatBilledCredits(billedMicros)} credits`;
+  return {
+    run,
+    billedMicros,
+    message: `The ${tool} result was too large to deliver (run ${run}, ${bill}). Request fewer rows and retry.`,
+  };
+}

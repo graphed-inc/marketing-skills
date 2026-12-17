@@ -1,0 +1,61 @@
+import type { ToolStatus, WarehouseValue } from "@graphed/cloud-sdk";
+import { expect, it, vi } from "vitest";
+import { reconcileBilling } from "../workflows/reconcile-billing.js";
+
+it("re-reads estimated charges and preserves estimates when no final charge is available", async () => {
+  const billed: WarehouseValue[][] = [];
+  const sql = async (
+    strings: TemplateStringsArray,
+    ...values: WarehouseValue[]
+  ) => {
+    const statement = strings.join("?");
+    if (statement.trimStart().startsWith("SELECT")) {
+      expect(statement).toContain("attempt = ? AND estimated");
+      expect(values).toEqual(["attempt"]);
+      return ["pending", "unavailable", "zero", "settled"].map((id) => ({
+        id,
+        toolRunId: id,
+      }));
+    }
+    if (statement.includes("estimated = false")) {
+      expect(statement).toContain("AND estimated");
+
+      billed.push(values);
+    }
+    return [];
+  };
+  const run = (id: string) => ({
+    async status(): Promise<ToolStatus> {
+      if (id === "unavailable") throw new Error("Status unavailable");
+      return {
+        status: "ready",
+        run: id,
+        output: null,
+        billedMicros: id === "pending" ? null : id === "zero" ? 0 : 2400,
+      };
+    },
+  });
+  const log = { warn: vi.fn() };
+  const contextKey = Symbol.for("graphed.workflow.context");
+  const original = Reflect.get(globalThis, contextKey);
+  const context = { sql, tools: { run }, log };
+  try {
+    Reflect.set(
+      globalThis,
+      contextKey,
+      (callback: (value: typeof context) => Promise<void>) => callback(context),
+    );
+    await reconcileBilling("attempt");
+    expect(billed).toEqual([
+      [0, "zero"],
+      [2400, "settled"],
+    ]);
+    expect(log.warn).toHaveBeenCalledWith(
+      "Could not read billing for tool run",
+      "unavailable",
+      new Error("Status unavailable"),
+    );
+  } finally {
+    Reflect.set(globalThis, contextKey, original);
+  }
+});

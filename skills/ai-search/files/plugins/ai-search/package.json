@@ -1,0 +1,57 @@
+{
+  "name": "@graphed-plugins/ai-search",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "graphed": "./plugin.ts",
+  "exports": {
+    ".": "./plugin.ts",
+    "./nuxt": "./nuxt.config.ts"
+  },
+  "files": [
+    "*.ts",
+    "actions",
+    "app",
+    "queries",
+    "workflows",
+    "migrations",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@graphed/nuxt": "npm:@graphed-inc/nuxt@0.2.0",
+    "@graphed/ui": "npm:@graphed-inc/ui@0.2.0",
+    "nuxt": "4.6.4",
+    "vue": "3.5.45",
+    "drizzle-orm": "0.45.4",
+    "workflow": "5.6.1",
+    "zod": "^4.6.7"
+  },
+  "peerDependenciesMeta": {
+    "@graphed/nuxt": {
+      "optional": true
+    },
+    "@graphed/ui": {
+      "optional": true
+    },
+    "nuxt": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "drizzle-kit": "0.31.11",
+    "drizzle-orm": "0.45.4",
+    "typescript": "^5.6.0",
+    "vitest": "4.0.10",
+    "workflow": "5.6.1",
+    "zod": "^4.6.7"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  }
+}

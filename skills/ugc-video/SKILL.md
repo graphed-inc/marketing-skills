@@ -1,6 +1,6 @@
 ---
 name: ugc-video
-description: "When the user gives a script and wants a UGC video, a talking-head ad, an avatar video or a testimonial-style clip: render a finished vertical 1080x1920 MP4 (no captions). The bundled avatar's cloned voice reads the script (fal MiniMax TTS), Seedance 2.5 renders her speaking it (kie, 480p), local whisper checks every word, and ffmpeg fixes mistakes without a re-render, then upscales with a no-AI resize + grain. About $4.80 of Graphed credits per 30 seconds. For many videos at once, see ugc-studio. Also /ugc-video."
+description: "When the user gives a script and wants a UGC video, a talking-head ad, an avatar video or a testimonial-style clip: render a finished vertical 1080x1920 MP4 (no captions). The bundled avatar's cloned voice reads the script (fal MiniMax TTS), Seedance 2.5 renders her speaking it (ByteDance, 480p), local whisper checks every word, and ffmpeg fixes mistakes without a re-render, then upscales with a no-AI resize + grain. About $3.60 of Graphed credits per 30 seconds. For many videos at once, see ugc-studio. Also /ugc-video."
 argument-hint: "<script text or .txt> [--avatar <name>] [--caps Brand1,Brand2]"
 ---
 
@@ -46,7 +46,7 @@ If the user has more than one Graphed account or project, the script stops and l
 | 1 | Quotes removed, numbers spelled out, word count + length + cost estimate | local | free |
 | 2 | MP3: `fal:fal-ai/minimax/speech-02-hd` with the avatar's cloned voice, speed 1.0 | Graphed | ~7 credits |
 | 3 | Fit: pauses over 0.3 s trimmed to 0.25 s, then `atempo` to ≤ 29.0 s (limit 1.10×). Over the limit it stops and says how many words to cut | local ffmpeg | free |
-| 4 | Seedance: `kie:bytedance/seedance-2-5`, 480p, 9:16, `[Image1]` = avatar still, `[Audio1]` = the MP3, `generate_audio: true`, duration = MP3 length rounded up. Prompt: `prompts/seedance.txt` | Graphed | ~16 credits/s |
+| 4 | Seedance: `bytedance:seedance-2-5` (BytePlus ModelArk), 480p, `ratio: 9:16`, `image_urls` = avatar still (`[Image1]`), `audio_urls` = the MP3 (`[Audio1]`), `generate_audio: true`, duration = MP3 length rounded up. Prompt: `prompts/seedance.txt` | Graphed | ~12 credits/s |
 | 5 | Check: local whisper on the render and on our MP3, compared with the script | local whisper | free |
 | 6 | Fix: wrong word → same word spliced from the MP3 (video untouched). Stutter / extra words → cut from video + audio as a jump cut. Each fix is tried at several timings and kept only if a whole-file transcript then reads right | local | free |
 | 7 | Upscale: `resize-grain.sh` (Lanczos + light sharpen + phone grain) to 1080x1920 | local ffmpeg | free |
@@ -171,7 +171,7 @@ A later system reads the row and downloads that key. It does not scan the file s
   usually splices them; check `check.json` and listen.
 - About 1 take in 4 needs a fix. A fix that does not read right is not used; that spot is reported instead.
 - A jump cut removes up to ~1 s of video; listen to the join.
-- Cost estimate: Seedance ~16 credits per second at 480p (1 credit = 1 cent) — about $4.80 for 30 s.
+- Cost estimate: Seedance ~12 credits per second at 480p (1 credit = 1 cent) — about $3.60 for 30 s.
   Not yet checked against billed runs.
 - Planned: WhisperX (forced alignment) for exact word times.
 
