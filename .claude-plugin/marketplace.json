@@ -13,6 +13,11 @@
       "name": "marketing-skills",
       "description": "Marketing skills that do the work, not only advise: AI SEO tool, AI search tracking, ad spy, static ads, UGC video ads, AI video editor, TAM map, enrichment tables, LinkedIn engager leads, AI Slack teammate, analytics dashboards and more. Runs on Graphed Tools and the graphed CLI.",
       "source": "./"
+    },
+    {
+      "name": "graphed",
+      "description": "Graphed's connector plus one skill that explains what Graphed can do: answer questions from your data, research and generate with Graphed Tools, and deploy apps and scheduled jobs.",
+      "source": "./plugins/graphed"
     }
   ]
 }

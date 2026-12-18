@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "graphed": {
+      "type": "http",
+      "url": "https://mcp.graphed.com/mcp"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "graphed": {
+      "type": "streamable-http",
+      "url": "https://mcp.graphed.com/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://api.graphed.com/mcp/authorize",
+            "tokenUrl": "https://api.graphed.com/mcp/token",
+            "registrationUrl": "https://api.graphed.com/mcp/register",
+            "client": { "mode": "dcr" }
+          }
+        }
+      }
+    }
+  }
+}

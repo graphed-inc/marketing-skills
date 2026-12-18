@@ -51,7 +51,17 @@ skills/
   plugin.json            # same plugin for Codex
 .agents/plugins/
   marketplace.json       # Codex marketplace entry
+plugins/graphed/         # plugin `graphed` for the Claude and ChatGPT directories
+  .claude-plugin/plugin.json, .mcp.json   # Claude
+  plugin.json, mcp.json                   # ChatGPT (portable format)
+  skills/graphed/SKILL.md                 # the one skill: what Graphed is
 ```
+
+`plugins/graphed` is the Graphed connector plus one skill, `graphed`, which
+explains the platform and points at this repository for examples without
+installing anything. The CLI ships the same file as its router
+(`cli/skill/SKILL.md` in the monorepo), and a CLI test fails if the two
+differ: edit one, then copy it over the other.
 
 The plugin manifests let people install every skill without the CLI:
 `npx skills add graphed-inc/marketing-skills`, `/plugin install

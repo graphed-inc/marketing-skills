@@ -1,0 +1,16 @@
+{
+  "name": "graphed",
+  "description": "Graphed for Claude: answer questions from your business data, research with 2,000+ data and AI tools, and deploy apps and scheduled jobs on Graphed's cloud.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Graphed",
+    "email": "support@graphed.com",
+    "url": "https://www.graphed.com"
+  },
+  "homepage": "https://www.graphed.com/mcp",
+  "repository": "https://github.com/graphed-inc/marketing-skills",
+  "license": "MIT",
+  "keywords": ["data", "analytics", "marketing", "warehouse", "deploy"],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "graphed",
+  "version": "1.0.0",
+  "description": "Answer questions from your business data, research with 2,000+ data and AI tools, and deploy apps and scheduled jobs on Graphed's cloud.",
+  "author": {
+    "name": "Graphed",
+    "email": "support@graphed.com",
+    "url": "https://www.graphed.com"
+  },
+  "homepage": "https://www.graphed.com/mcp",
+  "repository": "https://github.com/graphed-inc/marketing-skills",
+  "license": "MIT",
+  "keywords": ["data", "analytics", "marketing", "warehouse", "deploy"],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/graphed/SKILL.md",
+      "interface": {
+        "displayName": "Graphed",
+        "shortDescription": "Ask questions of your data",
+        "longDescription": "Graphed lets ChatGPT answer questions from your own business data and do work in your Graphed account.\n\n- Ask about ad spend, revenue, traffic and pipeline in plain English. ChatGPT finds the right tables in your Graphed warehouse, runs a read-only query and explains the answer.\n- Research competitors, keywords and leads, and generate images and video, with Graphed Tools: one account for 2,000+ data and AI tools.\n- Build and deploy dashboards, apps and scheduled jobs on Graphed's cloud through the Graphed CLI, running in a private sandbox signed in as you.\n- Connect new data sources such as Google Ads, Meta, Shopify, Stripe, GA4 and HubSpot.\n\nFor marketing, growth and engineering teams on Graphed. You need a Graphed account. ChatGPT sees only the accounts you pick when you sign in, and queries are read-only. Paid tools and larger sandboxes use Graphed credits, and ChatGPT asks first. Disconnect any time in Graphed under Settings, CLI & assistants.",
+        "developerName": "Graphed",
+        "category": "Productivity",
+        "capabilities": [
+          "Answer questions from your Graphed data warehouse",
+          "Run read-only SQL on your synced sources",
+          "Research competitors, keywords and leads with Graphed Tools",
+          "Generate images and video with Graphed Tools",
+          "Deploy apps, dashboards and scheduled jobs on Graphed"
+        ],
+        "defaultPrompt": [
+          "What did we spend on Google Ads last week, and what was the cost per conversion?",
+          "Which marketing channel drove the most revenue this month compared with last month?",
+          "What can Graphed do for my marketing team?"
+        ],
+        "websiteURL": "https://www.graphed.com",
+        "supportURL": "https://www.graphed.com/mcp",
+        "privacyPolicyURL": "https://www.graphed.com/privacy",
+        "termsOfServiceURL": "https://www.graphed.com/tos",
+        "brandColor": "#0b0a0d",
+        "brandColorDark": "#f4f5f2",
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/icon.png"
+      },
+      "publication": {
+        "countries": ["US"]
+      }
+    }
+  }
+}
