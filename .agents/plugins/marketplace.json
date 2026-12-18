@@ -20,7 +20,7 @@
       "name": "graphed",
       "source": {
         "source": "local",
-        "path": "./plugins/graphed"
+        "path": "./plugins/graphed-chatgpt"
       },
       "policy": {
         "installation": "AVAILABLE",

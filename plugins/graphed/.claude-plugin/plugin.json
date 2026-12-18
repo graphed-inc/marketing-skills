@@ -8,9 +8,17 @@
     "url": "https://www.graphed.com"
   },
   "homepage": "https://www.graphed.com/mcp",
+  "privacyPolicyUrl": "https://www.graphed.com/privacy",
   "repository": "https://github.com/graphed-inc/marketing-skills",
   "license": "MIT",
-  "keywords": ["data", "analytics", "marketing", "warehouse", "deploy"],
+  "keywords": [
+    "data",
+    "analytics",
+    "marketing",
+    "warehouse",
+    "deploy"
+  ],
   "skills": "./skills/",
-  "mcpServers": "./.mcp.json"
+  "mcpServers": "./.mcp.json",
+  "icon": "./.claude-plugin/icon.png"
 }

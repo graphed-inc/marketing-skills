@@ -51,17 +51,25 @@ skills/
   plugin.json            # same plugin for Codex
 .agents/plugins/
   marketplace.json       # Codex marketplace entry
-plugins/graphed/         # plugin `graphed` for the Claude and ChatGPT directories
-  .claude-plugin/plugin.json, .mcp.json   # Claude
-  plugin.json, mcp.json                   # ChatGPT (portable format)
+plugins/graphed/         # plugin `graphed` for Claude (directory and Claude Code)
+  .claude-plugin/plugin.json, icon.png    # manifest and directory icon
+  .mcp.json                               # the Graphed connector
   skills/graphed/SKILL.md                 # the one skill: what Graphed is
+plugins/graphed-chatgpt/ # the same plugin for ChatGPT and Codex (portable format)
+  plugin.json, mcp.json, assets/
+  skills/graphed/SKILL.md                 # same file as above
 ```
 
 `plugins/graphed` is the Graphed connector plus one skill, `graphed`, which
 explains the platform and points at this repository for examples without
-installing anything. The CLI ships the same file as its router
-(`cli/skill/SKILL.md` in the monorepo), and a CLI test fails if the two
-differ: edit one, then copy it over the other.
+installing anything. Keep it to Claude's own files: Claude's directory
+rejects other tools' config files, such as the portable `mcp.json`, from
+organizations that aren't Verified. That's why the ChatGPT and Codex
+manifests live in `plugins/graphed-chatgpt`.
+
+The CLI ships the same skill as its router (`cli/skill/SKILL.md` in the
+monorepo), and a CLI test fails if any of the three copies differ: edit one,
+then copy it over the others.
 
 The plugin manifests let people install every skill without the CLI:
 `npx skills add graphed-inc/marketing-skills`, `/plugin install
