@@ -3,9 +3,10 @@ import type {
   WarehouseRow,
   WarehouseValue,
 } from "@graphed/cloud-sdk";
-import { cleanDomain, hostname } from "./market.js";
+import { preferredSearchConsoleSite, projectSite } from "./search-site.js";
 import { brandTermsFor } from "./search-console-shared.js";
 
+export { preferredSearchConsoleSite } from "./search-site.js";
 export { brandTermsFor } from "./search-console-shared.js";
 
 type Warehouse = AppTools["warehouse"];
@@ -55,31 +56,14 @@ export async function searchConsoleSites(warehouse: Warehouse) {
   );
 }
 
-export function preferredSearchConsoleSite(
-  choices: Property[],
-  domain: string,
-  override?: string | null,
-) {
-  if (override !== undefined && override !== "auto")
-    return choices.find(({ site }) => site === override);
-  return (
-    choices.find(({ site }) => site === `sc-domain:${domain}`) ??
-    choices.find(
-      ({ site }) =>
-        hostname(site) === domain && /^https?:\/\/[^/]+\/$/.test(site),
-    ) ??
-    choices.find(({ site }) => hostname(site) === domain)
-  );
-}
-
 async function findProperty(
   warehouse: Warehouse,
   options: SearchConsoleOptions,
 ) {
-  if (options.gscSite === null) return;
+  if (!projectSite(options.domain, options.gscSite)) return;
   return preferredSearchConsoleSite(
     await searchConsoleSites(warehouse),
-    cleanDomain(options.domain),
+    options.domain,
     options.gscSite,
   );
 }
@@ -112,7 +96,11 @@ async function read<T>(
     options.property === undefined
       ? await findProperty(warehouse, options)
       : options.property;
-  if (!property) return { connected: false as const, site: null, data: empty };
+  if (
+    !property ||
+    !preferredSearchConsoleSite([property], options.domain, options.gscSite)
+  )
+    return { connected: false as const, site: null, data: empty };
   const sql = select(`\`${property.database}\``);
   const { rows } = await warehouse.query({
     sql,
@@ -217,36 +205,63 @@ export function strikingDistanceQueries(
   );
 }
 
+// Count observed web dates, not the span between the first and last row.
+// An absent day may be quiet or missing. Neither supports a reliable delta.
+function comparisonCoverage(
+  options: SearchConsoleOptions,
+  current: number | null,
+  previous: number | null,
+) {
+  const days = bounded(options.days, 28, 7, 180);
+  return {
+    days,
+    current,
+    previous,
+    complete: current === days && previous === days,
+  };
+}
+
 export function periodComparison(
   warehouse: Warehouse,
   options: SearchConsoleOptions,
 ) {
-  const empty = { current: metrics(), previous: metrics(), change: metrics() };
+  function compare(rows: WarehouseRow[]) {
+    const now = rows.find((row) => row.period === "current");
+    const prior = rows.find((row) => row.period === "previous");
+    const current = metrics(now);
+    const previous = metrics(prior);
+    const coverage = comparisonCoverage(
+      options,
+      now ? numeric(now.covered) : 0,
+      prior ? numeric(prior.covered) : 0,
+    );
+    return {
+      current,
+      previous,
+      coverage,
+      change: {
+        clicks: coverage.complete ? current.clicks - previous.clicks : null,
+        impressions: coverage.complete
+          ? current.impressions - previous.impressions
+          : null,
+        position:
+          !coverage.complete ||
+          current.position === null ||
+          previous.position === null
+            ? null
+            : current.position - previous.position,
+      },
+    };
+  }
   return read(
     warehouse,
     options,
-    (
-      db,
-    ) => `SELECT if(date > ${dateStart(1)}, 'current', 'previous') AS period, ${metricsSql}
+    (db) => `SELECT if(date > ${dateStart(1)}, 'current', 'previous') AS period,
+      uniqExact(date) AS covered, ${metricsSql}
     FROM ${db}.site_report_by_site WHERE ${filter} AND date > ${dateStart(2)} AND date <= ${dateEnd}
     GROUP BY period`,
-    (rows) => {
-      const current = metrics(rows.find((row) => row.period === "current"));
-      const previous = metrics(rows.find((row) => row.period === "previous"));
-      return {
-        current,
-        previous,
-        change: {
-          clicks: current.clicks - previous.clicks,
-          impressions: current.impressions - previous.impressions,
-          position:
-            current.position === null || previous.position === null
-              ? null
-              : current.position - previous.position,
-        },
-      };
-    },
-    empty,
+    compare,
+    compare([]),
   );
 }
 
@@ -268,22 +283,41 @@ export function searchTrend(
   );
 }
 
-export function decliningQueries(
+export async function decliningQueries(
   warehouse: Warehouse,
   options: SearchConsoleOptions,
 ) {
-  return read(
+  const range = `${filter} AND date > ${dateStart(2)} AND date <= ${dateEnd}`;
+  // Emit one independent coverage row even when there are no declines.
+  // Measure the property before applying brand, keyword or result limits.
+  const result = await read(
     warehouse,
     options,
     (db) =>
-      `SELECT query, sumIf(clicks, date > ${dateStart(1)}) AS clk,
-        sumIf(clicks, date <= ${dateStart(1)}) AS previous,
-        toInt64(clk) - toInt64(previous) AS change
-      FROM ${db}.keyword_site_report_by_site
-      WHERE ${filter} AND query != '' ${brandFilter(options)} AND date > ${dateStart(2)} AND date <= ${dateEnd}
-      GROUP BY query HAVING change < 0 ORDER BY change, query LIMIT {limit:UInt32}`,
-    (rows) =>
-      rows.flatMap((row) =>
+      `SELECT *, NULL AS currentDays, NULL AS previousDays FROM (
+        SELECT query, sumIf(clicks, date > ${dateStart(1)}) AS clk,
+          sumIf(clicks, date <= ${dateStart(1)}) AS previous,
+          toInt64(clk) - toInt64(previous) AS change
+        FROM ${db}.keyword_site_report_by_site
+        WHERE ${range} AND query != '' ${brandFilter(options)}
+        GROUP BY query HAVING change < 0 ORDER BY change, query LIMIT {limit:UInt32}
+      )
+      UNION ALL
+      SELECT NULL, NULL, NULL, NULL,
+        uniqExactIf(date, date > ${dateStart(1)}),
+        uniqExactIf(date, date <= ${dateStart(1)})
+      FROM ${db}.keyword_site_report_by_site WHERE ${range}`,
+    (rows) => rows,
+    [],
+  );
+  const dates = result.data.find((row) => row.query === null);
+  const coverage = comparisonCoverage(
+    options,
+    numeric(dates?.currentDays),
+    numeric(dates?.previousDays),
+  );
+  const data = coverage.complete
+    ? result.data.flatMap((row) =>
         typeof row.query === "string"
           ? [
               {
@@ -294,9 +328,9 @@ export function decliningQueries(
               },
             ]
           : [],
-      ),
-    [],
-  );
+      )
+    : [];
+  return { ...result, coverage, data };
 }
 
 export function competingPages(
@@ -348,12 +382,16 @@ export async function searchConsoleReport(
     ]);
   return {
     connected: totals.connected,
+    /** The last day with data, and how many days the numbers cover. */
+    through: property?.last ?? null,
+    days: bounded(options.days, 28, 7, 180),
     totals: totals.data,
     trend: trend.data,
     striking: striking.data,
     queries: queries.data,
     pages: pages.data,
-    declines: declines?.data ?? [],
+    declineCoverage: declines?.coverage ?? null,
+    declines: totals.data.coverage.complete ? (declines?.data ?? []) : [],
     competing: competing?.data ?? [],
   };
 }

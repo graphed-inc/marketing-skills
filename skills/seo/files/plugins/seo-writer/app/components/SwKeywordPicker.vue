@@ -15,12 +15,14 @@ const position = ref({
     selected.value?.source === "list"
       ? `list:${selected.value.listId}`
       : (selected.value?.source ?? ""),
+  runId:
+    selected.value?.source === "shortlist" ? selected.value.runId : undefined,
   offset: 0,
 });
 const source = computed({
   get: () => position.value.source,
   set: (source: string) => {
-    position.value = { source, offset: 0 };
+    position.value = { source, runId: undefined, offset: 0 };
     selected.value = undefined;
   },
 });
@@ -29,6 +31,7 @@ const listId = computed(() =>
 );
 const sources = useSwQuery("keyword-sources", () => ({
   projectId: props.projectId,
+  ...(position.value.runId ? { runId: position.value.runId } : {}),
   ...(listId.value
     ? { listId: listId.value, offset: position.value.offset, limit: 20 }
     : {}),
@@ -46,7 +49,11 @@ function toggle(keyword: string, event: Event) {
     ? undefined
     : listId.value
       ? { source: "list", listId: listId.value, keywords: next }
-      : { source: "shortlist", keywords: next };
+      : {
+          source: "shortlist",
+          ...(position.value.runId ? { runId: position.value.runId } : {}),
+          keywords: next,
+        };
 }
 function keywords(data: SwResult<"keyword-sources">) {
   return source.value === "shortlist"
@@ -86,7 +93,7 @@ function keywords(data: SwResult<"keyword-sources">) {
               {{ list.name }}
             </option>
             <option v-if="data.shortlist" value="shortlist">
-              Latest gap shortlist
+              {{ position.runId ? "Linked gap shortlist" : "Latest gap shortlist" }}
             </option>
           </select>
         </label>

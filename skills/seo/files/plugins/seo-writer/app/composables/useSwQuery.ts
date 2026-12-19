@@ -3,7 +3,7 @@ import type { MaybeRefOrGetter } from "vue";
 import { z } from "zod";
 import { briefSchema } from "../../brief-shared";
 import { storedDraftSchema } from "../../draft-shared";
-import { cms, itemStatus, voice } from "../../inputs";
+import { cms, itemStatus, searchEvidence, voice } from "../../inputs";
 import { metricsSchema } from "../../sources";
 import { estimateResult, setupResult } from "../utils/sw-data";
 import type brief from "../../queries/brief";
@@ -75,7 +75,10 @@ const usageRow = z.object({
 });
 
 const resultSchemas: { [K in keyof Queries]: z.ZodType<SwResult<K>> } = {
-  brief: article.extend({ brief: storedBrief.nullable() }),
+  brief: article.extend({
+    searchConsole: searchEvidence.optional(),
+    brief: storedBrief.nullable(),
+  }),
   draft: article.extend({
     draft: storedDraft.nullable(),
     versions: z.array(draftVersion),

@@ -18,8 +18,9 @@
     "README.md"
   ],
   "peerDependencies": {
-    "@graphed/nuxt": "npm:@graphed-inc/nuxt@0.2.0",
-    "@graphed/ui": "npm:@graphed-inc/ui@0.2.0",
+    "@graphed/cloud-sdk": "https://github.com/graphed-inc/marketing-skills/releases/download/cloud-kit-v0.3.0/graphed-cloud-sdk-0.3.0.tgz",
+    "@graphed/nuxt": "https://github.com/graphed-inc/marketing-skills/releases/download/cloud-kit-v0.3.0/graphed-nuxt-0.3.0.tgz",
+    "@graphed/ui": "https://github.com/graphed-inc/marketing-skills/releases/download/cloud-kit-v0.3.0/graphed-ui-0.3.0.tgz",
     "nuxt": "4.6.4",
     "vue": "3.5.45",
     "drizzle-orm": "0.45.4",
@@ -41,6 +42,8 @@
     }
   },
   "devDependencies": {
+    "@graphed/cloud-build": "https://github.com/graphed-inc/marketing-skills/releases/download/cloud-kit-v0.3.0/graphed-cloud-build-0.3.0.tgz",
+    "@graphed/cloud-sdk": "https://github.com/graphed-inc/marketing-skills/releases/download/cloud-kit-v0.3.0/graphed-cloud-sdk-0.3.0.tgz",
     "@types/node": "^24.0.0",
     "drizzle-kit": "0.31.11",
     "drizzle-orm": "0.45.4",

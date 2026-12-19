@@ -132,7 +132,7 @@ it("backfills competitor totals once and ages out an ad at exactly seven days", 
     platforms: { meta: { ads: 2, active: 1 } },
   });
   expect(stored).toBeDefined();
-  expect(statements).toHaveLength(8);
+  expect(statements).toHaveLength(9);
   statements.length = 0;
   vi.setSystemTime(new Date("2026-12-12T12:00:00.001Z"));
   expect((await competitors.handler({}, ctx)).competitors[0]).toMatchObject({

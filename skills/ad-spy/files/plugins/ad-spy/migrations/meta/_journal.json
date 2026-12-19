@@ -43,6 +43,13 @@
       "when": 1797220732442,
       "tag": "0005_long_the_hood",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797395079503,
+      "tag": "0006_source_changes",
+      "breakpoints": true
     }
   ]
 }

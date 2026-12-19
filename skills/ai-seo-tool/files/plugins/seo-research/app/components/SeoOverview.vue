@@ -18,6 +18,7 @@ import {
   numericValue,
   type SeoRow,
 } from "../utils/seo-data";
+import { useArticleLink } from "../composables/useArticleLink";
 import { useSeoRun } from "../composables/useSeoRun";
 
 const props = defineProps<{
@@ -74,6 +75,27 @@ const keywordCounts = useQuery(
 const gsc = computed(() => asRow(reportData.value?.gsc));
 const totals = computed(() => asRow(asRow(gsc.value.totals).current));
 const previous = computed(() => asRow(asRow(gsc.value.totals).previous));
+const coverage = computed(() => asRow(asRow(gsc.value.totals).coverage));
+const queryCoverage = computed(() => asRow(gsc.value.declineCoverage));
+function observedDates(value: SeoRow) {
+  if (
+    typeof value.current !== "number" ||
+    typeof value.previous !== "number" ||
+    typeof value.days !== "number"
+  )
+    return "Date coverage is unavailable.";
+  return `Rows cover ${value.current}/${value.days} current days and ${value.previous}/${value.days} previous days.`;
+}
+const gapRunId = computed(() => {
+  const { runId } = asRow(reportData.value?.gap);
+  return typeof runId === "string" ? runId : undefined;
+});
+const gscPeriod = computed(() => {
+  const { days, through } = gsc.value;
+  return typeof days === "number" && typeof through === "string"
+    ? { days, through }
+    : undefined;
+});
 const trend = computed(() => asRows(gsc.value.trend));
 const ranks = computed(() => asRow(reportData.value?.ranks));
 const ga4 = computed(() => asRow(reportData.value?.ga4));
@@ -100,6 +122,24 @@ const researchCost = (counts: Record<string, number>) =>
       counts,
     ),
   );
+const measured = (value: SeoRow[string] | undefined) =>
+  typeof value === "number" ? value : null;
+const articleLink = useArticleLink();
+const queryArticle =
+  articleLink &&
+  ((row: SeoRow) =>
+    typeof row.query === "string"
+      ? articleLink({
+          projectId: props.projectId,
+          keyword: row.query,
+          evidence: {
+            position: measured(row.position),
+            impressions: measured(row.impressions),
+            clicks: measured(row.clicks),
+          },
+          period: gscPeriod.value,
+        })
+      : undefined);
 const { run, state } = useSeoRun();
 function runFirstResearch() {
   return run(
@@ -121,6 +161,7 @@ const sections = [
   { key: "localGrid", label: "Local grid" },
 ];
 function delta(key: string) {
+  if (coverage.value.complete !== true) return undefined;
   const value = numericValue(previous.value[key]);
   return value ? (numericValue(totals.value[key]) - value) / value : undefined;
 }
@@ -172,15 +213,37 @@ function breakdown(rows: SeoRow[], key: string) {
         <SkeletonTable :columns="4" />
       </template>
       <template #default="{ data }">
+        <aside
+          v-if="gsc.connected && coverage.complete !== true"
+          class="rounded-lg border border-default bg-elevated p-4 text-sm"
+          role="status"
+        >
+          <h2 class="font-semibold">Partial Search Console comparison</h2>
+          <p class="mt-1">
+            {{ observedDates(coverage) }} Period ends {{ gsc.through }}.
+          </p>
+          <p>
+            Totals use observed days only. Changes are hidden because a missing
+            day could mean no activity or a sync gap.
+          </p>
+        </aside>
         <div class="grid gap-4 sm:grid-cols-3">
           <KpiTile
             label="Search clicks"
-            :value="gsc.connected ? numericValue(totals.clicks) : null"
+            :value="
+              gsc.connected && coverage.current !== 0
+                ? numericValue(totals.clicks)
+                : null
+            "
             :delta="delta('clicks')"
           />
           <KpiTile
             label="Impressions"
-            :value="gsc.connected ? numericValue(totals.impressions) : null"
+            :value="
+              gsc.connected && coverage.current !== 0
+                ? numericValue(totals.impressions)
+                : null
+            "
             :delta="delta('impressions')"
           />
           <KpiTile
@@ -250,9 +313,24 @@ function breakdown(rows: SeoRow[], key: string) {
             title="Striking distance"
             :rows="asRows(gsc.striking)"
             :fields="['query', 'position', 'impressions', 'clicks']"
+            :article="queryArticle"
           />
           <template v-if="combined">
-            <SeoTable title="Declining queries" :rows="asRows(gsc.declines)" />
+            <SeoTable
+              v-if="
+                coverage.complete === true && queryCoverage.complete === true
+              "
+              title="Declining queries"
+              :rows="asRows(gsc.declines)"
+              :article="queryArticle"
+            />
+            <p v-else class="rounded-lg border border-default p-4 text-sm">
+              Query declines are hidden until both periods have site and query
+              data.
+              <span v-if="queryCoverage.complete !== true"
+                >Query history · {{ observedDates(queryCoverage) }}</span
+              >
+            </p>
             <SeoTable title="Competing pages" :rows="asRows(gsc.competing)" />
             <SeoTable
               v-if="ga4.connected"
@@ -329,6 +407,8 @@ function breakdown(rows: SeoRow[], key: string) {
               title="Keyword gap shortlist"
               :data="asRow(asRow(data.gap).result)"
               :topics="project?.about"
+              :project-id="projectId"
+              :run-id="gapRunId"
             />
             <GFrame v-else-if="data[item.key]" inner-class="space-y-4 p-5">
               <h2 class="text-lg font-semibold">{{ item.label }}</h2>

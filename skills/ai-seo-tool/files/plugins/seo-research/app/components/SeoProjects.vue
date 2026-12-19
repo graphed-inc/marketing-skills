@@ -9,6 +9,7 @@ import {
   projectName,
   projectDetails,
 } from "../../inputs";
+import { cleanDomain } from "../../market";
 import type { Project } from "../../projects";
 import type { SeoRow } from "../utils/seo-data";
 import { seoLanguages, seoMarkets } from "../utils/seo-markets";
@@ -148,9 +149,17 @@ New project
         <UFormField label="Brand terms" name="brandTerms" hint="Comma-separated names">
           <UInput v-model="values.brandTerms" class="w-full" />
         </UFormField>
-        <UFormField label="Search Console site" name="gscSite" hint="Enter the site, auto for discovery, or leave blank for none">
-          <UInput v-model="values.gscSite" class="w-full" />
-        </UFormField>
+        <SeoSetupSources
+          v-if="project && cleanDomain(values.domain) === project.domain"
+          v-model:site="values.gscSite"
+          v-model:property="values.ga4Property"
+          :domain="project.domain"
+          :brand-terms="project.brandTerms"
+          settings
+        />
+        <p v-else class="text-sm text-muted">
+          Save the new domain to see its Search Console properties.
+        </p>
         <UFormField label="GA4 property" name="ga4Property" hint="Enter the property, auto for discovery, or leave blank for none">
           <UInput v-model="values.ga4Property" class="w-full" />
         </UFormField>

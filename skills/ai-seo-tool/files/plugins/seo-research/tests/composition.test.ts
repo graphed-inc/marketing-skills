@@ -133,6 +133,7 @@ it(
       expect(tables.map(({ name }) => name).sort()).toEqual([
         "daily_positions",
         "keyword_count_backfills",
+        "keyword_count_changes",
         "keyword_count_observations",
         "keyword_lists",
         "list_keywords",
@@ -155,6 +156,7 @@ it(
         "0002_setup",
         "0003_yielding_archangel",
         "0004_keyword_count_observations",
+        "0005_source_changes",
       ];
       expect(migrations.map(({ id }) => id)).toEqual(migrationIds);
       for (const id of migrationIds) {

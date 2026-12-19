@@ -13,8 +13,10 @@ import {
   readSerp,
   serpInput,
   serpTool,
+  type Brief,
   type Llm,
 } from "../brief.js";
+import { extractHeadings, readPage } from "../pages.js";
 import { costs, TOKENS_PER_VOICE } from "../budget.js";
 import { CmsCreateError, pushDraft } from "../cms.js";
 import { draftPlan, parseDraft, type DraftInput } from "../draft.js";
@@ -37,14 +39,15 @@ export async function gatherBrief(run: Started, output: WarehouseValue) {
   const item = run.item;
   if (!item) throw new FatalError("Select a keyword to brief");
   return withStepContext(async ({ sql, tools }: StepContext) => {
-    const { project, voice } = run;
-    const [serp, inventory] = await Promise.all([
+    const { project, voice, refreshUrl } = run;
+    const [serp, inventory, current] = await Promise.all([
       readSerp(
         { ...project, keyword: item.keyword },
         async () => output,
         tools.fetch.public,
       ),
       collectInventory(sql, tools, project, voice, item.id),
+      refreshUrl ? readPage(refreshUrl, tools.fetch.public) : "",
     ]);
     // A failed sitemap or warehouse read should not discard the previous snapshot.
     if (inventory.length) {
@@ -67,6 +70,10 @@ export async function gatherBrief(run: Started, output: WarehouseValue) {
         brandName: project.name,
         serp,
         pages: inventory,
+        ...(item.searchConsole ? { searchConsole: item.searchConsole } : {}),
+        ...(refreshUrl
+          ? { refresh: { url: refreshUrl, headings: extractHeadings(current) } }
+          : {}),
       }),
       competitors: serp.organic,
     };
@@ -94,13 +101,17 @@ export async function storeBrief(
   const item = run.item;
   if (!item) throw new FatalError("Select a keyword to brief");
   const reply = llmResult.parse(output);
-  const result = parseBrief(
-    z.json().parse(reply.json),
-    item.keyword,
-    candidates,
-    competitors,
-    reply.warnings,
-  );
+  const result: Brief & { warnings: string[] } = {
+    ...parseBrief(
+      z.json().parse(reply.json),
+      item.keyword,
+      candidates,
+      competitors,
+      reply.warnings,
+    ),
+    ...(item.searchConsole ? { searchConsole: item.searchConsole } : {}),
+    ...(run.refreshUrl ? { refreshUrl: run.refreshUrl } : {}),
+  };
   return withStepContext(async (ctx) => {
     await ctx.sql`
       INSERT INTO "seo-writer".briefs (id, item_id, result)
@@ -131,7 +142,12 @@ export async function prepareDraft(run: Started) {
       language: project.language,
       profile: run.voice,
       brief: priorBrief.result,
-      ...(await draftGrounding(sql, project, priorDraft)),
+      ...(await draftGrounding(
+        sql,
+        project,
+        priorDraft,
+        priorBrief.result.refreshUrl,
+      )),
     };
     return { input, plan: draftPlan(input) };
   });

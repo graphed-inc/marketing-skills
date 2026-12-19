@@ -1,4 +1,4 @@
-import { cachedKeywordCount } from "../keyword-count-observations.js";
+import { cachedKeywordCount, countsSaved } from "../keyword-count-observations.js";
 import { oversizedToolResult } from "../tool-error.js";
 import {
   withStepContext,
@@ -143,6 +143,7 @@ async function recordPaidTool(
     `;
     if (!deliverable || !cacheable(tool, response)) return;
     const observation = cachedKeywordCount(tool, input, response.output);
+    if (observation) await countsSaved(sql);
     await sql`
       WITH cached AS (
         INSERT INTO tool_cache (tool, input_hash, input, result, expires_at)

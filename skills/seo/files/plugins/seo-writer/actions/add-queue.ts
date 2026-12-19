@@ -17,5 +17,6 @@ export default action(
       input.projectId ?? ctx.settings.projectId,
       input.selection,
       input.priority,
+      ctx.tools.warehouse,
     ),
 );

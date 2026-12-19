@@ -1,7 +1,7 @@
 import type { Link } from "./brief-shared.js";
 import { sectionGroups } from "./draft-shared.js";
 import type { DraftInput } from "./draft.js";
-import { headingKey, mergePages, pageUrl, selectLinks } from "./pages.js";
+import { headingKey, mergePages, pageKey, pageUrl, selectLinks } from "./pages.js";
 
 export function isProductPage(url: string) {
   return /\/(?:products?|store|shop)\//i.test(URL.parse(url)?.pathname ?? "");
@@ -16,8 +16,6 @@ export function assignDraftLinks({
 }: DraftInput) {
   const base = domain ? `https://${domain}/` : undefined;
   const own = ownUrl && pageUrl(ownUrl, base, domain);
-  const key = (url: string) =>
-    url.replace(/^https?:\/\/(?:www\.)?/, "").replace(/\/(?=\?|$)/, "");
   const sections = new Map(
     sectionGroups(brief).flatMap((group, index) =>
       group.map(({ h2 }) => [headingKey(h2), { h2, index }] as const),
@@ -28,9 +26,9 @@ export function assignDraftLinks({
   const counts = new Map<number, number>();
   const links: Link[] = [];
   function assign(link: Link) {
-    const url = key(link.url);
+    const url = pageKey(link.url);
     const group = sections.get(headingKey(link.section));
-    if (!group || url === (own && key(own))) return;
+    if (!group || url === (own && pageKey(own))) return;
     candidates.add(url);
     const count = counts.get(group.index) ?? 0;
     if (placed.has(url) || count >= 2 || links.length >= 4) return;

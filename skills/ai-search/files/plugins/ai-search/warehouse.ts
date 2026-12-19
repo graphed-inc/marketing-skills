@@ -1,7 +1,9 @@
+import { preferredSearchConsoleSite, projectSite } from "./search-site.js";
 import type { AppTools, WarehouseValue } from "@graphed/cloud-sdk";
 import { cleanDomain } from "./market.js";
 import { promptKey } from "./projects.js";
 
+export { preferredSearchConsoleSite } from "./search-site.js";
 type Warehouse = AppTools["warehouse"];
 const tables = {
   gsc: [
@@ -110,24 +112,6 @@ export async function searchConsoleSites(warehouse: Warehouse) {
   }
   return matches.sort(
     (a, b) => b.last.localeCompare(a.last) || a.site.localeCompare(b.site),
-  );
-}
-
-export function preferredSearchConsoleSite(
-  choices: Awaited<ReturnType<typeof searchConsoleSites>>,
-  domain: string,
-  override: string | null = "auto",
-) {
-  if (override !== "auto") return choices.find(({ site }) => site === override);
-  return (
-    choices.find(({ site }) => site === `sc-domain:${domain}`) ??
-    choices.find(
-      ({ site }) =>
-        /^https?:\/\/[^/]+\/$/.test(site) && cleanDomain(site) === domain,
-    ) ??
-    choices.find(
-      ({ site }) => /^https?:\/\//.test(site) && cleanDomain(site) === domain,
-    )
   );
 }
 
@@ -296,7 +280,7 @@ async function searchConsoleProperty(
   domain: string,
   site: string | null,
 ) {
-  if (site === null) return;
+  if (!projectSite(domain, site)) return;
   return preferredSearchConsoleSite(
     await searchConsoleSites(warehouse),
     domain,

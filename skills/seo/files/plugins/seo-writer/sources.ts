@@ -1,12 +1,14 @@
+import { projectSite } from "@graphed-plugins/seo-research/search-site";
 import type { AppSql } from "@graphed/cloud-sdk";
 import { z } from "zod";
-import { keyword, sourceSelection } from "./inputs.js";
+import { keyword, searchEvidence, sourceSelection } from "./inputs.js";
 
 export const metricsSchema = z.object({
   volume: z.number().nullable().catch(null),
   kd: z.number().nullable().catch(null),
   intent: z.string().nullable().catch(null),
   cpc: z.number().nullable().catch(null),
+  searchConsole: searchEvidence.optional().catch(undefined),
 });
 export type KeywordMetrics = z.output<typeof metricsSchema>;
 type SourceKeyword = KeywordMetrics & { keyword: string };
@@ -45,7 +47,7 @@ export async function getProject(sql: AppSql, projectId: string) {
     throw new Error(
       "Set up seo-research or select an active seo-research project",
     );
-  return project;
+  return { ...project, gscSite: projectSite(project.domain, project.gscSite) };
 }
 
 export async function readKeywordSources(
@@ -54,6 +56,7 @@ export async function readKeywordSources(
   listId?: string,
   limit = 100,
   offset = 0,
+  runId?: string,
 ) {
   const project = await getProject(sql, projectId);
   const [lists, [report]] = await Promise.all([
@@ -63,7 +66,8 @@ export async function readKeywordSources(
     `,
     sql<{ runId: string; completedAt: string; result: string }>`
       SELECT run_id AS "runId", completed_at::text AS "completedAt", result::text
-      FROM "seo-research".reports WHERE project_id = ${projectId} AND kind = 'keyword-gap' AND domain = ${project.domain}
+      FROM "seo-research".reports WHERE project_id = ${projectId} AND kind = 'keyword-gap'
+        AND CASE WHEN ${runId ?? null}::text IS NULL THEN domain = ${project.domain} ELSE run_id = ${runId ?? null} END
       ORDER BY completed_at DESC, run_id DESC LIMIT 1
     `,
   ]);
@@ -88,9 +92,13 @@ export async function readKeywordSources(
         keyword,
         score: z.number().optional(),
         fit: z.string().optional(),
+        // Some saved reports name keyword difficulty `difficulty`, not `kd`.
+        difficulty: metricsSchema.shape.kd,
       })
       .safeParse(row);
-    return parsed.success ? [parsed.data] : [];
+    if (!parsed.success) return [];
+    const { difficulty, ...entry } = parsed.data;
+    return [{ ...entry, kd: entry.kd ?? difficulty }];
   });
   return {
     lists,
@@ -121,7 +129,16 @@ export async function resolveQueueKeywords(
 ) {
   if (selection.source === "manual") return queueKeywords(selection, []);
   if (selection.source === "shortlist") {
-    const { shortlist } = await readKeywordSources(sql, projectId);
+    const { shortlist } = await readKeywordSources(
+      sql,
+      projectId,
+      undefined,
+      undefined,
+      undefined,
+      selection.runId,
+    );
+    if (selection.runId && !shortlist)
+      throw new Error("This keyword-gap report is no longer available");
     return queueKeywords(selection, shortlist?.keywords ?? []);
   }
   const keys = selection.keywords.map(keywordKey);

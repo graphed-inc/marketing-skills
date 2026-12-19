@@ -70,6 +70,7 @@ export async function draftGrounding(
   sql: AppSql,
   project: Awaited<ReturnType<typeof getProject>>,
   previous: { remoteUrl: string | null; result: { slug: string } } | null,
+  refreshUrl?: string,
 ) {
   const pages = await sql<{
     url: string;
@@ -87,6 +88,7 @@ export async function draftGrounding(
     product: project.about?.trim() || project.name,
     domain: project.domain,
     ownUrl:
+      refreshUrl ??
       previous?.remoteUrl ??
       (previous ? `/${previous.result.slug}/` : undefined),
     pages: pages.map(

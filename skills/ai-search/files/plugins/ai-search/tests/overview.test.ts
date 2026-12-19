@@ -61,7 +61,7 @@ it("backfills saved answers once and reads the stored result on the next request
   await load();
   expect(ready).toBe(true);
   expect(
-    statements.filter((statement) => statement.includes('"ai-search".answers')),
+    statements.filter((statement) => statement.includes("prompt_text")),
   ).toHaveLength(1);
   statements.length = 0;
   await load();
@@ -248,6 +248,7 @@ it("matches the original scoring after backfill, across cutoffs, engine filters,
     let rows: SqlRow[] = [];
     if (query.includes("FOR NO KEY UPDATE")) rows = [{ ready }];
     else if (query.includes("SET overview_ready")) ready = true;
+    else if (query.includes("DELETE FROM")) rows = [];
     else if (query.includes('INSERT INTO "ai-search".overview_run_stats')) {
       expect(typeof values[1]).toBe("string");
       if (typeof values[1] === "string") persisted = JSON.parse(values[1]);
@@ -328,7 +329,7 @@ it("matches the original scoring after backfill, across cutoffs, engine filters,
   }
 
   await compare({});
-  expect(statements).toHaveLength(7);
+  expect(statements).toHaveLength(9);
   expect(persisted).toHaveLength(5);
   statements.length = 0;
   await compare({});

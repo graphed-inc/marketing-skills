@@ -30,7 +30,12 @@ export default query(
       brief: brief.result,
       keyword: item.keyword,
       language: researchProject.language,
-      ...(await draftGrounding(ctx.sql, researchProject, previous)),
+      ...(await draftGrounding(
+        ctx.sql,
+        researchProject,
+        previous,
+        brief.result.refreshUrl,
+      )),
       profile: profile?.voice ?? ctx.settings.voice,
     });
     return estimate(ctx.settings.dailyCreditLimit, spent, plan);

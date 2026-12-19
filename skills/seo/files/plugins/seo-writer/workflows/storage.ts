@@ -16,6 +16,7 @@ export type Work = {
   itemId?: string;
   attempt?: string;
   draftId?: string;
+  refresh?: boolean;
 };
 export type RunKind = "brief" | "draft" | "voice" | "push";
 
@@ -48,6 +49,8 @@ export async function beginWork(input: Work, kind: RunKind) {
       const item = input.itemId
         ? await readItem(sql, projectId, input.itemId)
         : null;
+      if (input.refresh && !item?.searchConsole?.page)
+        throw new FatalError("No ranking page is saved for this keyword");
       const values =
         input.attempt && kind !== "push"
           ? await claimSetupRun(
@@ -71,6 +74,8 @@ export async function beginWork(input: Work, kind: RunKind) {
         runId,
         project,
         item,
+        refreshUrl:
+          (input.refresh && item?.searchConsole?.page) || undefined,
         voice,
         priorBrief: item ? await latestBrief(sql, item.id) : null,
         priorDraft: item ? await latestDraft(sql, item.id) : null,

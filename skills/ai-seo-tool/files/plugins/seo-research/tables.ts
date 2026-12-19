@@ -190,6 +190,18 @@ export const keywordCountBackfills = seo.table(
   ],
 );
 
+/** Domains whose reports or cached results changed since their counts were saved. */
+export const keywordCountChanges = seo.table(
+  "keyword_count_changes",
+  {
+    id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    domain: text().notNull(),
+    location: text().notNull(),
+    language: text().notNull(),
+  },
+  (table) => [index("keyword_count_changes_domain").on(table.domain)],
+);
+
 export const toolCalls = seo.table(
   "tool_calls",
   {

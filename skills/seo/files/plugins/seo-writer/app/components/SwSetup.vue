@@ -4,6 +4,7 @@ import {
   useGraphed,
   useNuxtApp,
   useQueryState,
+  useRoute,
   useSetupWizard,
 } from "#imports";
 import { z } from "zod";
@@ -18,6 +19,7 @@ import {
   formatEstimate,
   setupResult,
 } from "../utils/sw-data";
+import { readOpportunity } from "../utils/sw-opportunity";
 
 type Values = SetupState["values"];
 const client = useGraphed();
@@ -25,6 +27,7 @@ const queryClient = useNuxtApp().$graphedQueries;
 const runs = provideSwRun();
 const projects = useSwQuery("projects");
 const projectState = useQueryState(projects);
+const opportunity = readOpportunity(useRoute().query);
 const availableProjects = computed(() => {
   const state = projectState.value;
   return state.state === "success" ? state.data.projects : undefined;
@@ -55,6 +58,20 @@ async function read(result: z.output<ReturnType<typeof z.json>>) {
   ) {
     saved.values.projectId =
       availableProjects.value?.[0]?.id ?? saved.values.projectId;
+  }
+  if (opportunity) {
+    const { projectId, selection } = opportunity;
+    if (
+      saved.step === "project" &&
+      availableProjects.value?.some(({ id }) => id === projectId)
+    )
+      saved.values.projectId = projectId;
+    if (
+      saved.step === "keywords" &&
+      !saved.values.selection &&
+      saved.values.projectId === projectId
+    )
+      saved.values.selection = JSON.stringify(selection);
   }
   if (saved.values.cms === "ghost") {
     saved.values.cms = "none";

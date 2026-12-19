@@ -90,6 +90,25 @@ export async function refreshOverview(
   runId?: string,
   engine?: Engine,
 ) {
+  // Clear recorded changes before reading the answers. A write that commits
+  // in between keeps its own record for the next read.
+  await sql`
+    DELETE FROM "ai-search".overview_changes
+    WHERE project_id = ${projectId}
+      AND (${runId ?? null}::text IS NULL OR run_id = ${runId ?? null})
+      AND (${engine ?? null}::text IS NULL OR engine = ${engine ?? null})
+  `;
+  await sql`
+    DELETE FROM "ai-search".overview_run_stats AS stats
+    WHERE project_id = ${projectId}
+      AND (${runId ?? null}::text IS NULL OR run_id = ${runId ?? null})
+      AND (${engine ?? null}::text IS NULL OR engine = ${engine ?? null})
+      AND NOT EXISTS (
+        SELECT 1 FROM "ai-search".answers
+        WHERE answers.project_id = stats.project_id AND answers.run_id = stats.run_id
+          AND answers.engine = stats.engine
+      )
+  `;
   let cursor: AnswerRow | undefined;
   let group: AnswerRow[] = [];
   // Batch both source reads and writes. Split only between run/engine
@@ -142,7 +161,7 @@ type StoredRow = {
   counts: string;
 };
 
-function selectOverview(sql: AppSql, input: History) {
+function selectOverview(sql: AppSql, input: History, refreshed = false) {
   return sql<StoredRow | { runId: null }>`
     WITH bounds AS (SELECT now() - make_interval(days => ${input.days}::int) AS cutoff)
     SELECT stats.run_id AS "runId", stats.engine,
@@ -167,6 +186,9 @@ function selectOverview(sql: AppSql, input: History) {
         WHERE old.project_id = project.id AND old.started_at < (project.config->>'historyFrom')::timestamptz
       )
     WHERE project.id = ${input.projectId} AND project.overview_ready
+      AND (${refreshed}::boolean OR NOT EXISTS (
+        SELECT 1 FROM "ai-search".overview_changes AS changes WHERE changes.project_id = project.id
+      ))
     ORDER BY stats.last_captured_at DESC, stats.run_id DESC, stats.latest_prompt_id, stats.engine
   `;
 }
@@ -180,11 +202,18 @@ export async function readOverview(
     const project = await lockOverview(sql, input.projectId);
     // A default project can be displayed before it is saved. It has no answers.
     if (!project) return [];
-    if (!project.ready) {
+    if (project.ready) {
+      const changed = await sql<{ runId: string }>`
+        SELECT DISTINCT run_id AS "runId" FROM "ai-search".overview_changes
+        WHERE project_id = ${input.projectId} ORDER BY run_id
+      `;
+      for (const { runId } of changed)
+        await refreshOverview(sql, input.projectId, runId);
+    } else {
       await refreshOverview(sql, input.projectId);
       await sql`UPDATE "ai-search".projects SET overview_ready = true WHERE id = ${input.projectId}`;
     }
-    rows = await selectOverview(sql, input);
+    rows = await selectOverview(sql, input, true);
   }
   return rows.flatMap((row) => {
     if (row.runId === null) return [];

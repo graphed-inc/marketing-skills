@@ -38,8 +38,18 @@ it("excludes case-insensitive brand terms before the query limit", async () => {
   );
 });
 
-it("uses an explicit Search Console site and honors None", async () => {
+it("disconnects stale overrides even when the right site exists", async () => {
+  gsc.query.mockClear();
   const opts = { domain: "example.com", gscSite: "sc-domain:other.com" };
+  expect(await topQueries(gsc, opts)).toMatchObject({
+    connected: false,
+    site: null,
+  });
+  expect(gsc.query).not.toHaveBeenCalled();
+});
+
+it("uses a matching Search Console site and honors None", async () => {
+  const opts = { domain: "example.com", gscSite: "sc-domain:example.com" };
   expect((await topQueries(gsc, opts)).site).toBe(opts.gscSite);
   expect((await topQueries(gsc, { ...opts, gscSite: null })).connected).toBe(
     false,

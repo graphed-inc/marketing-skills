@@ -1,3 +1,4 @@
+import { projectSite } from "./search-site.js";
 import type { AppSql } from "@graphed/cloud-sdk";
 import {
   defaultProjectId,
@@ -46,11 +47,13 @@ async function projectRows(sql: AppSql, id: string | null) {
 }
 
 function parseProject(row: Row) {
-  return projectSchema.parse({
+  const project = projectSchema.parse({
     ...row,
     competitors: JSON.parse(row.competitors),
     brandTerms: JSON.parse(row.brandTerms),
   });
+  project.gscSite = projectSite(project.domain, project.gscSite);
+  return project;
 }
 
 export async function getProject(
@@ -129,7 +132,7 @@ export async function updateProjectRecord(
   await sql`
   UPDATE projects SET name = ${name}, domain = ${domain}, competitors = ${JSON.stringify(competitors)}::jsonb,
     location = ${location}::int, language = ${language}, about = ${about},
-    brand_terms = ${JSON.stringify(brandTerms)}::jsonb, gsc_site = ${gscSite}, ga4_property = ${ga4Property}
+    brand_terms = ${JSON.stringify(brandTerms)}::jsonb, gsc_site = ${projectSite(domain, gscSite)}, ga4_property = ${ga4Property}
   WHERE id = ${previous.id}
 `;
   if (

@@ -1,9 +1,19 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useArticleLink } from "../composables/useArticleLink";
 import { keywordGapReport } from "../utils/keyword-gap-report";
 import { asRows, displayValue, type SeoRow } from "../utils/seo-data";
 
-const props = defineProps<{ data: SeoRow; title?: string; topics?: string }>();
+const props = defineProps<{
+  data: SeoRow;
+  title?: string;
+  topics?: string;
+  /** Adds "Write article" links when the App has an Articles page. */
+  projectId?: string;
+  /** The report shown, so its links still work after a newer one is saved. */
+  runId?: string;
+}>();
+const articleLink = useArticleLink();
 const sort = ref<"volume" | "kd">("volume");
 const showNoise = ref(false);
 const sorts: { label: string; value: typeof sort.value }[] = [
@@ -12,6 +22,25 @@ const sorts: { label: string; value: typeof sort.value }[] = [
 ];
 const report = computed(() =>
   keywordGapReport(props.data, sort.value, showNoise.value, props.topics),
+);
+const rows = computed(() =>
+  report.value.rows.map((row) => ({
+    ...row,
+    article:
+      props.projectId === undefined
+        ? undefined
+        : articleLink?.({
+            projectId: props.projectId,
+            keyword: row.keyword,
+            source: "shortlist",
+            runId: props.runId,
+            evidence: {
+              volume: row.volume,
+              kd: row.kd,
+              position: row.yourPosition,
+            },
+          }),
+  })),
 );
 </script>
 
@@ -78,10 +107,17 @@ const report = computed(() =>
             <th scope="col" class="p-2">
               Barrier <span class="font-normal">(referring domains)</span>
             </th>
+            <th
+              v-if="articleLink && projectId !== undefined"
+              scope="col"
+              class="p-2"
+            >
+              Article
+            </th>
           </tr>
         </thead>
         <tbody class="divide-y divide-default">
-          <tr v-for="row in report.rows" :key="row.keyword">
+          <tr v-for="row in rows" :key="row.keyword">
             <th scope="row" class="p-2 font-medium">{{ row.keyword }}</th>
             <td class="p-2 tabular-nums">{{ displayValue(row.volume) }}</td>
             <td class="p-2 tabular-nums">{{ displayValue(row.kd) }}</td>
@@ -119,6 +155,16 @@ const report = computed(() =>
                 {{ row.barrier.minimum !== null ? " · " : "" }}{{ displayValue(row.barrier.median) }} median
               </span>
               <span v-if="row.barrier.minimum === null && row.barrier.median === null">—</span>
+            </td>
+            <td
+              v-if="articleLink && projectId !== undefined"
+              class="p-2 text-right"
+            >
+              <SeoArticleLink
+                v-if="row.article"
+                :to="row.article"
+                :keyword="row.keyword"
+              />
             </td>
           </tr>
         </tbody>

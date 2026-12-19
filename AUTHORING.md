@@ -27,8 +27,10 @@ Each skill has a `SKILL.md` with the same name as its directory and its
 counterpart in the projects registry. An App skill keeps its integration
 steps in `AGENT.md` and its plugin source in `files/plugins/<plugin>/`.
 Add the plugin as a local package, register it in `graphed.config.ts`, and
-add its Nuxt layer in `web/nuxt.config.ts`. The cloud builder supplies the
-App SDK and build tools. Keep npm aliases pinned for the published UI packages.
+add its Nuxt layer in `web/nuxt.config.ts`. The App declares
+`@graphed/cloud-sdk` and `@graphed/cloud-build` by release URL, as the starter
+does; a plugin lists `@graphed/cloud-sdk` as a peer dependency at the same URL.
+Keep every `@graphed/*` URL on one release.
 
 Classic project skills may instead ship standalone `app/` directories or
 templates to adapt into the projects scaffold.

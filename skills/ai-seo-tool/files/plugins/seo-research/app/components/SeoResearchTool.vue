@@ -406,6 +406,8 @@ async function submit(input: SeoJson) {
           v-else-if="kind === 'keyword-gap'"
           :data="result"
           :topics="topics"
+          :project-id="projectId"
+          :run-id="active"
         />
         <template v-else-if="kind === 'keyword-research'">
           <UCheckbox

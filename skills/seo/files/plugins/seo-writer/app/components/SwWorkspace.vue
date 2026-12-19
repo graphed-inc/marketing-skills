@@ -4,6 +4,7 @@ import { navigateTo, useQueryState, useRoute } from "#imports";
 import { useSwQuery } from "../composables/useSwQuery";
 import { provideSwRun } from "../composables/useSwRun";
 import { articleLink, swSections, type SwSection } from "../utils/sw-data";
+import { readOpportunity } from "../utils/sw-opportunity";
 
 const props = defineProps<{ section: SwSection }>();
 const runs = provideSwRun();
@@ -12,11 +13,18 @@ const setup = useSwQuery("setup");
 const projects = useSwQuery("projects");
 const setupState = useQueryState(setup);
 const projectsState = useQueryState(projects);
+const opportunity = computed(() => readOpportunity(route.query));
 watch(
   setupState,
   (state) => {
     if (state.state === "success" && state.data.step)
-      void navigateTo("/articles/setup", { replace: true });
+      void navigateTo(
+        {
+          path: "/articles/setup",
+          query: opportunity.value ? route.query : {},
+        },
+        { replace: true },
+      );
   },
   { immediate: true },
 );
@@ -121,7 +129,15 @@ function changeProject(event: Event) {
                   />
                 </GFrame>
                 <div :key="`${section.id}:${project.id}`">
-                  <SwQueue v-if="section.id === 'queue'" :project="project" />
+                  <template v-if="section.id === 'queue'">
+                    <SwOpportunity
+                      v-if="opportunity"
+                      :key="JSON.stringify(opportunity)"
+                      :opportunity="opportunity"
+                      class="mb-5"
+                    />
+                    <SwQueue :project="project" />
+                  </template>
                   <SwArticleDetail
                     v-else-if="section.id === 'brief' || section.id === 'draft'"
                     :section="section.id"

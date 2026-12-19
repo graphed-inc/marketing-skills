@@ -109,6 +109,7 @@ it(
       expect(tables.map(({ name }) => name).sort()).toEqual([
         "answers",
         "checks",
+        "overview_changes",
         "overview_run_stats",
         "projects",
         "prompts",
@@ -120,6 +121,7 @@ it(
         "0000_initial",
         "0001_perpetual_thing",
         "0002_wakeful_roland_deschain",
+        "0003_source_changes",
       ];
       expect(migrations.map(({ id }) => id)).toEqual(migrationIds);
       for (const id of migrationIds) {

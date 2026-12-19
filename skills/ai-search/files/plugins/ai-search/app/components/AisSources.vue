@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { useQueryState } from "#imports";
+import { computed, watch } from "vue";
 import { useAisQuery, type AisResult } from "../composables/useAisQuery";
 
 const props = defineProps<{ domain: string; brand: string }>();
@@ -9,6 +10,18 @@ const sources = useAisQuery("setup-sources", () => ({
   domain: props.domain,
   brand: props.brand,
 }));
+watch(
+  useQueryState(sources),
+  (result) => {
+    if (
+      result.state === "success" &&
+      site.value !== "auto" &&
+      !result.data.sites.includes(site.value)
+    )
+      site.value = "";
+  },
+  { immediate: true },
+);
 const noneValue = "none";
 const none = { value: noneValue, label: "None" };
 const selectedSite = computed({
@@ -24,19 +37,13 @@ const selectedProperty = computed({
   },
 });
 const siteItems = (saved: AisResult<"setup-sources">) => {
-  const sites = [
-    ...new Set([
-      ...saved.sites,
-      ...(site.value && site.value !== "auto" ? [site.value] : []),
-    ]),
-  ];
   return [
     none,
     {
       value: "auto",
       label: saved.suggestedSite ? `Auto · ${saved.suggestedSite}` : "Auto",
     },
-    ...sites.map((value) => ({ value, label: value })),
+    ...saved.sites.map((value) => ({ value, label: value })),
   ];
 };
 const gaItems = (saved: AisResult<"setup-sources">) => {
@@ -93,18 +100,19 @@ const gaItems = (saved: AisResult<"setup-sources">) => {
           </UFormField>
         </div>
         <p
-          v-if="!data.sites.length || !data.properties.length"
+          v-if="!site || (site === 'auto' && !data.suggestedSite)"
           class="text-sm text-muted"
+          role="status"
         >
+          Search Console is disconnected for {{ domain }}.
           {{
-            !data.sites.length && !data.properties.length
-              ? "No synced Search Console sites or Analytics properties were found."
-              : !data.sites.length
-                ? "No synced Search Console sites were found."
-                : "No synced Analytics properties were found."
+            data.sites.length
+              ? "Choose a matching property or continue without it."
+              : "No matching property has synced. You can continue without it."
           }}
-          Open Sources in Graphed to connect the missing source. Return once its
-          data has synced, or choose None to continue without it.
+        </p>
+        <p v-if="!data.properties.length" class="text-sm text-muted">
+          Connect GA4 in Graphed to use Analytics data.
         </p>
       </div>
     </template>

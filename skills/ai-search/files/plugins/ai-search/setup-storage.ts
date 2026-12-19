@@ -1,3 +1,4 @@
+import { projectSite } from "./search-site.js";
 import type { AppSql } from "@graphed/cloud-sdk";
 import { z } from "zod";
 import { defaultProjectId, type AiSearchSettings } from "./inputs.js";
@@ -48,6 +49,7 @@ function unpackSetup({
   const { step, values, consumedAttempt, pending } = storedSetup.parse(
     JSON.parse(saved),
   );
+  values.gscSite = projectSite(values.domain, values.gscSite) ?? "";
   const state = { step, values };
   if (!runId) return { state: { ...state, pending }, consumedAttempt };
   const claimed = consumedAttempt ?? pending;
@@ -93,6 +95,7 @@ export async function saveSetup(
   if (saved?.run === "running" && requested.step === current.step)
     throw new Error("Wait for the current setup run to finish");
   const next = setupTransition(current, requested);
+  next.values.gscSite = projectSite(next.values.domain, next.values.gscSite) ?? "";
   if (next.step === null) {
     const [completed] = await sql<{ runId: string }>`
       SELECT run_id AS "runId" FROM "ai-search".checks

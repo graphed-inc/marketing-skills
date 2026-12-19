@@ -41,6 +41,13 @@ it("backfills missing domains once, including empty results, and then reads only
   let minimum = 50;
   const { sql, statements } = sqlSpy((statement, params) => {
     if (statement.includes(".projects")) return [];
+    if (statement.includes("pg_advisory_xact_lock")) return [];
+    if (statement.includes("DELETE FROM")) {
+      // Changes are cleared before the sources are read, never with them.
+      expect(statement).toContain(".keyword_count_changes");
+      expect(statement).not.toMatch(/\.tool_cache|\.reports/);
+      return [];
+    }
     if (statement.includes("INSERT INTO")) {
       expect(statement).toContain(".keyword_count_backfills");
       expect(statement).toContain(".keyword_count_observations");
@@ -82,7 +89,7 @@ it("backfills missing domains once, including empty results, and then reads only
   expect(await keywordGapCounts.invoke({ minVolume: 50 }, context)).toEqual({
     "rival.example": 120,
   });
-  expect(statements).toHaveLength(4);
+  expect(statements).toHaveLength(6);
   statements.length = 0;
   minimum = 150;
   expect(
@@ -224,6 +231,7 @@ it.each([
 
 it("projects a site-overview count from the report that was actually saved", async () => {
   const { sql, statements } = sqlSpy((statement, params) => {
+    if (statement.includes("set_config")) return [];
     expect(statement).toContain("INSERT INTO reports");
     expect(statement).toContain("INSERT INTO keyword_count_observations");
     expect(statement).toMatch(/RETURNING .*completed_at/);
@@ -241,5 +249,6 @@ it("projects a site-overview count from the report that was actually saved", asy
       saveReport("site-overview", input, output),
     ),
   ).toBe(output);
-  expect(statements).toHaveLength(1);
+  expect(statements).toHaveLength(2);
+  expect(statements[0]).toContain("seo_research.counts_saved");
 });

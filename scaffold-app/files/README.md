@@ -21,8 +21,11 @@ graphed config set beta.apps on
 graphed deploy --build cloud
 ```
 
-The cloud builder supplies `@graphed/cloud-build` and its own copy of
-`@graphed/cloud-sdk`.
+The cloud builder installs the App's own `@graphed/cloud-sdk` and
+`@graphed/cloud-build` from `package.json`, like every other dependency. Keep
+both on the same release URL; the build fails if they are on different
+versions or a version the builder no longer supports, and says which entries
+to set.
 Open the deployed App and check the date picker and goal form. The sample
 values are generated and the goal action returns a confirmation.
 

@@ -1,3 +1,4 @@
+import { matchesSite } from "../search-site.js";
 import { query } from "@graphed/cloud-sdk";
 import { domain, keywords, type SeoContext } from "../inputs.js";
 import { ga4Properties, preferredGa4Property } from "../ga4.js";
@@ -9,7 +10,7 @@ import { z } from "zod";
 
 export default query(
   { input: z.strictObject({ domain, brandTerms: keywords.optional() }) },
-  async (input, ctx: SeoContext) => {
+  async (input, ctx: { tools: Pick<SeoContext["tools"], "warehouse"> }) => {
     const warehouse = ctx.tools.warehouse;
     const [sites, properties] = await Promise.all([
       searchConsoleSites(warehouse),
@@ -19,7 +20,13 @@ export default query(
       properties.map(({ property, label }) => [property, label]),
     );
     return {
-      sites: [...new Set(sites.map(({ site }) => site))],
+      sites: [
+        ...new Set(
+          sites
+            .map(({ site }) => site)
+            .filter((site) => matchesSite(input.domain, site)),
+        ),
+      ],
       properties: [...ga4].map(([value, label]) => ({
         value,
         label: `${label} (${value})`,

@@ -1,5 +1,5 @@
 import type { AppDatabase } from "@graphed/cloud-sdk";
-import { and, desc, eq, getTableColumns, lte, ne, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { scoreCells } from "./analysis.js";
 import { conceptEvidenceLimits } from "./budget.js";
@@ -8,6 +8,7 @@ import { adsById } from "./library.js";
 import {
   concepts,
   research,
+  researchChanges,
   researchCellProjections,
   researchProjections,
   type ResearchSnapshot,
@@ -220,6 +221,25 @@ const latestResearch = (domain: string, runId?: string) =>
     runId ? eq(research.runId, runId) : undefined,
   );
 
+/** Whether the run, or one of its cells, changed since it was saved. */
+const changedSince = (db: AppDatabase, cell?: z.output<typeof cellInput>) =>
+  sql<boolean>`exists (${db
+    .select({ id: researchChanges.id })
+    .from(researchChanges)
+    .where(
+      and(
+        eq(researchChanges.runId, research.runId),
+        or(
+          isNull(researchChanges.persona),
+          cell &&
+            and(
+              eq(researchChanges.persona, cell.persona),
+              eq(researchChanges.need, cell.need),
+            ),
+        ),
+      ),
+    )})`;
+
 const matrixJoin = eq(research.runId, researchProjections.runId);
 const latestOrder = [desc(research.createdAt), desc(research.runId)] as const;
 
@@ -299,7 +319,28 @@ async function backfillResearch(
     .select({ runId: researchProjections.runId })
     .from(researchProjections)
     .where(eq(researchProjections.runId, runId));
-  if (saved) return;
+  // Clear recorded changes before reading the sources. A write that commits
+  // in between keeps its own record for the next read.
+  const changes = await db
+    .delete(researchChanges)
+    .where(eq(researchChanges.runId, runId))
+    .returning({ persona: researchChanges.persona, need: researchChanges.need });
+  const cells = new Map<string, { persona: number; need: number }>();
+  let rebuild = !saved;
+  for (const { persona, need } of changes) {
+    if (persona === null || need === null) rebuild = true;
+    else cells.set(cellKey(persona, need), { persona, need });
+  }
+  if (!rebuild) {
+    for (const cell of cells.values()) await refreshCellDrafts(db, runId, cell);
+    return;
+  }
+  await db
+    .delete(researchCellProjections)
+    .where(eq(researchCellProjections.runId, runId));
+  await db
+    .delete(researchProjections)
+    .where(eq(researchProjections.runId, runId));
   const row = await readResearch(db, domain, runId);
   if (row) await writeResearchProjections(db, row, true);
 }
@@ -311,7 +352,11 @@ export async function gapMatrix(
 ) {
   const read = async (id?: string) => {
     const [row] = await db
-      .select({ runId: research.runId, matrix: researchProjections.matrix })
+      .select({
+        runId: research.runId,
+        matrix: researchProjections.matrix,
+        changed: changedSince(db),
+      })
       .from(research)
       .leftJoin(researchProjections, matrixJoin)
       .where(latestResearch(domain, id))
@@ -320,7 +365,7 @@ export async function gapMatrix(
     return row;
   };
   const row = await read(runId);
-  if (!row || row.matrix) return row?.matrix ?? null;
+  if (!row || (row.matrix && !row.changed)) return row?.matrix ?? null;
   await backfillResearch(db, domain, row.runId);
   return (await read(row.runId))?.matrix ?? null;
 }
@@ -328,7 +373,11 @@ export async function gapMatrix(
 export async function readTopGaps(db: AppDatabase, domain: string) {
   const read = async (id?: string) => {
     const [row] = await db
-      .select({ runId: research.runId, topGaps: researchProjections.topGaps })
+      .select({
+        runId: research.runId,
+        topGaps: researchProjections.topGaps,
+        changed: changedSince(db),
+      })
       .from(research)
       .leftJoin(researchProjections, matrixJoin)
       .where(latestResearch(domain, id))
@@ -337,7 +386,7 @@ export async function readTopGaps(db: AppDatabase, domain: string) {
     return row;
   };
   const row = await read();
-  if (!row || row.topGaps) return row?.topGaps ?? [];
+  if (!row || (row.topGaps && !row.changed)) return row?.topGaps ?? [];
   await backfillResearch(db, domain, row.runId);
   return (await read(row.runId))?.topGaps ?? [];
 }
@@ -352,6 +401,15 @@ export async function refreshCellDrafts(
     eq(researchCellProjections.persona, persona),
     eq(researchCellProjections.need, need),
   );
+  await db
+    .delete(researchChanges)
+    .where(
+      and(
+        eq(researchChanges.runId, runId),
+        eq(researchChanges.persona, persona),
+        eq(researchChanges.need, need),
+      ),
+    );
   const [row] = await db
     .select({ evidence: researchCellProjections.evidence })
     .from(researchCellProjections)
@@ -394,6 +452,7 @@ export async function cellDetail(
         projectedRunId: researchProjections.runId,
         evidence: researchCellProjections.evidence,
         drafts: researchCellProjections.drafts,
+        changed: changedSince(db, input),
       })
       .from(research)
       .leftJoin(researchProjections, matrixJoin)
@@ -411,7 +470,7 @@ export async function cellDetail(
     return row;
   };
   let row = await read(input.runId);
-  if (row && !row.projectedRunId) {
+  if (row && (!row.projectedRunId || row.changed)) {
     await backfillResearch(db, domain, row.runId);
     row = await read(row.runId);
   }

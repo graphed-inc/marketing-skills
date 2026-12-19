@@ -209,6 +209,7 @@ it("saves competitor and platform edits with a first-pull attempt", async () => 
     }
     if (statement.includes("pg_advisory_xact_lock") ||
         statement.includes('"ad-spy"."ads"') ||
+        statement.startsWith('delete from "ad-spy"."competitor_changes"') ||
         statement.startsWith('insert into "ad-spy"."competitor_summaries"'))
       return { rows: [] };
     throw new Error("Unexpected setup SQL");

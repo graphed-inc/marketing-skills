@@ -11,7 +11,7 @@ export { microsPerCredit } from "./ai-cost.js";
 export const TOKENS_PER_ANSWER_READ = 512;
 // Answer-reading instructions plus a typical answer, question, and tracked brand facts.
 export const ANSWER_READ_INPUT_CHARS = 5000;
-// Conservative per-call rates for check maximums and workflow reservations.
+// Every engine bills each uncached answer at about these rates.
 export const engineMicros: Record<Engine, number> = {
   chatgpt: 2300,
   aio: 2300,
@@ -22,9 +22,6 @@ export const engineMicros: Record<Engine, number> = {
   perplexity: 0,
   claude: 0,
 };
-// In earlier checks, only Google AI Overview showed
-// material Cloro charges, at about 0.23 credits per call.
-const typicalGoogleOverviewMicros = 2300;
 export const homepageMicros = 1000;
 export const keywordMicros = 300_000;
 export const maxLlmCallsPerRun = 3000;
@@ -117,11 +114,7 @@ export function estimate(
   spentToday: number,
 ) {
   const available = availableEngines(engines);
-  const typicalToolMicros = available.reduce(
-    (sum, engine) => sum + (engine === "aio" ? typicalGoogleOverviewMicros : 0),
-    0,
-  );
-  const maxToolMicros = available.reduce(
+  const toolMicros = available.reduce(
     (sum, engine) => sum + engineMicros[engine],
     0,
   );
@@ -146,15 +139,14 @@ export function estimate(
   ];
   let remainingCalls = maxLlmCallsPerRun;
   const total = creditEstimate(
-    typicalToolMicros * prompts,
+    toolMicros * prompts,
     calls.map((call) => {
       const count = Math.min(call.count * prompts, remainingCalls);
       remainingCalls -= count;
       return { ...call, count };
     }),
-    maxToolMicros * prompts,
   );
-  const perPrompt = creditEstimate(typicalToolMicros, calls, maxToolMicros);
+  const perPrompt = creditEstimate(toolMicros, calls);
   const remainingMicros = Math.max(
     0,
     Math.round((dailyCreditLimit - spentToday) * microsPerCredit),

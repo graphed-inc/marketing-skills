@@ -37,6 +37,16 @@ Open queue
               {{ data.keyword }}
             </h2>
             <p class="text-muted">{{ data.brief.result.angle }}</p>
+            <p
+              v-if="data.brief.result.refreshUrl"
+              class="text-sm font-medium wrap-anywhere"
+            >
+              Refresh of {{ data.brief.result.refreshUrl }}
+            </p>
+            <SwSearchEvidence
+              v-if="data.brief.result.searchConsole"
+              :evidence="data.brief.result.searchConsole"
+            />
           </div>
           <UButton
             :to="articleLink('draft', scope.projectId, scope.itemId)"
@@ -65,7 +75,7 @@ Open queue
                 </li>
               </ul>
               <p v-else class="text-sm text-muted">
-                No questions in this data.brief.result.
+                No questions in this brief.
               </p>
               <h3 class="pt-2 text-lg font-semibold">Entities and terms</h3>
               <div class="flex flex-wrap gap-1.5">
@@ -141,7 +151,7 @@ Open queue
                 </li>
               </ol>
               <p v-else class="text-sm text-muted">
-                No SERP competitors saved for this data.brief.result.
+                No SERP competitors saved for this brief.
               </p>
             </GFrame>
           </div>

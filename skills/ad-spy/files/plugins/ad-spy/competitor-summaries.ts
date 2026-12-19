@@ -1,8 +1,8 @@
 import type { AppDatabase, AppSql, SqlRow } from "@graphed/cloud-sdk";
 import { z } from "zod";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { platform, type Competitor, type Platform } from "./inputs.js";
-import { ads, competitorSummaries } from "./tables.js";
+import { ads, competitorChanges, competitorSummaries } from "./tables.js";
 
 const weekMs = 7 * 86_400_000;
 type PlatformTotals = {
@@ -24,6 +24,12 @@ type Context = {
   sql: (...args: Parameters<AppSql>) => Promise<SqlRow[]>;
 };
 
+const changesTo = (competitors: Competitor[]) =>
+  inArray(
+    competitorChanges.competitor,
+    competitors.map(({ domain }) => domain),
+  );
+
 const competitorKey = (competitors: Competitor[]) =>
   JSON.stringify(competitors.map(({ domain }) => domain).sort());
 
@@ -41,6 +47,27 @@ export async function refreshCompetitorSummary(
 ): Promise<CompetitorProjection> {
   if (!competitors.length) return { stats: [], hooks: [], angles: [] };
   const key = competitorKey(competitors);
+  // Clear recorded changes before reading the ads. A write that commits in
+  // between keeps its own record for the next read.
+  const changed = await ctx.db
+    .delete(competitorChanges)
+    .where(changesTo(competitors))
+    .returning({ competitor: competitorChanges.competitor });
+  if (changed.length) {
+    const names = JSON.stringify([
+      ...new Set(changed.map(({ competitor }) => competitor)),
+    ]);
+    // Other saved sets that include these competitors are out of date too.
+    await ctx.db.delete(competitorSummaries).where(
+      and(
+        ne(competitorSummaries.key, key),
+        sql`exists (
+          select 1 from jsonb_array_elements_text(${competitorSummaries.key}::jsonb) as saved(competitor)
+          where saved.competitor in (select jsonb_array_elements_text(${names}::jsonb))
+        )`,
+      ),
+    );
+  }
   const week = new Date(Date.now() - weekMs).toISOString();
   const stats = await ctx.db
     .select({
@@ -117,10 +144,16 @@ export async function readCompetitorSummary(
     return { competitors: [], topHooks: [], topAngles: [] };
   const read = async () => {
     const [row] = await ctx.db
-      .select({ content: competitorSummaries.content })
+      .select({
+        content: competitorSummaries.content,
+        changed: sql<boolean>`exists (${ctx.db
+          .select({ id: competitorChanges.id })
+          .from(competitorChanges)
+          .where(changesTo(competitors))})`,
+      })
       .from(competitorSummaries)
       .where(eq(competitorSummaries.key, competitorKey(competitors)));
-    return row?.content;
+    return row?.changed ? undefined : row?.content;
   };
   let content = await read();
   if (!content) {

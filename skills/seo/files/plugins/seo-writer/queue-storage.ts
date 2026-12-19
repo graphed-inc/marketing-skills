@@ -1,21 +1,28 @@
 import { randomUUID } from "node:crypto";
-import type { AppSql } from "@graphed/cloud-sdk";
+import type { AppSql, AppTools } from "@graphed/cloud-sdk";
 import type { z } from "zod";
 import { briefSchema } from "./brief.js";
 import { storedDraftSchema } from "./draft.js";
-import { voice, type sourceSelection } from "./inputs.js";
+import { searchEvidence, voice, type sourceSelection } from "./inputs.js";
+import { readSearchEvidence } from "./search-evidence.js";
 import { getProject, resolveQueueKeywords } from "./sources.js";
 import type { drafts, profiles, queue } from "./tables.js";
 
 export async function readItem(sql: AppSql, projectId: string, itemId: string) {
   const [item] = await sql<
-    Pick<typeof queue.$inferSelect, "id" | "keyword" | "status">
+    Pick<typeof queue.$inferSelect, "id" | "keyword" | "status"> & {
+      searchConsole: string | null;
+    }
   >`
-    SELECT id, keyword, status FROM "seo-writer".queue
+    SELECT id, keyword, status, (metrics->'searchConsole')::text AS "searchConsole" FROM "seo-writer".queue
     WHERE project_id = ${projectId} AND id = ${itemId} AND removed_at IS NULL
   `;
   if (!item) throw new Error("Queue item does not exist for this project");
-  return item;
+  const { searchConsole, ...saved } = item;
+  const evidence = searchConsole
+    ? searchEvidence.safeParse(JSON.parse(searchConsole)).data
+    : undefined;
+  return { ...saved, ...(evidence ? { searchConsole: evidence } : {}) };
 }
 
 export async function latestBrief(
@@ -74,11 +81,37 @@ export async function addQueue(
   projectId: string,
   selection: z.output<typeof sourceSelection>,
   priority: number,
+  warehouse?: Pick<AppTools["warehouse"], "query">,
 ) {
-  await getProject(sql, projectId);
-  const rows = await resolveQueueKeywords(sql, projectId, selection);
+  const project = await getProject(sql, projectId);
+  const found = await resolveQueueKeywords(sql, projectId, selection);
+  const period =
+    selection.source === "manual" ? selection.searchConsole : undefined;
+  const evidence =
+    period && warehouse
+      ? await readSearchEvidence(
+          warehouse,
+          project,
+          found.map(({ keyword }) => keyword),
+          period,
+        )
+      : undefined;
+  const rows = found.map((row) => {
+    const searchConsole = evidence?.get(row.keyword);
+    return searchConsole
+      ? { ...row, metrics: { ...row.metrics, searchConsole } }
+      : row;
+  });
   const keyed = rows.map((row) => ({ ...row, id: randomUUID() }));
   await sql`SELECT pg_advisory_xact_lock(hashtext(${`seo-writer:queue:${projectId}`}))`;
+  if (evidence?.size)
+    await sql`
+      UPDATE "seo-writer".queue AS q
+      SET metrics = q.metrics || jsonb_build_object('searchConsole', k.metrics->'searchConsole')
+      FROM jsonb_to_recordset(${JSON.stringify(keyed)}::jsonb) AS k(keyword text, metrics jsonb)
+      WHERE q.project_id = ${projectId} AND q.keyword = k.keyword AND q.removed_at IS NULL
+        AND k.metrics->'searchConsole' IS NOT NULL
+    `;
   const additions = await sql<{ id: string; keyword: string }>`
     INSERT INTO "seo-writer".queue (id, project_id, keyword, metrics, source, priority)
     SELECT k.id, ${projectId}, k.keyword, k.metrics, ${selection.source}, ${priority}::int

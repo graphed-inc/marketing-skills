@@ -148,6 +148,11 @@ function changePriority(row: SwQueueItem, event: Event) {
                 <div class="font-semibold wrap-anywhere text-highlighted">
                   {{ row.keyword }}
                 </div>
+                <SwSearchEvidence
+                  v-if="row.metrics.searchConsole"
+                  :evidence="row.metrics.searchConsole"
+                  class="mt-1"
+                />
                 <div v-if="row.lastError" class="mt-1 text-xs text-muted">
                   {{ row.lastError }}
                 </div>
@@ -288,6 +293,7 @@ function changePriority(row: SwQueueItem, event: Event) {
       :item-id="paid.row.id"
       :keyword="paid.row.keyword"
       :draft-id="paid.row.draft?.id"
+      :ranking-page="paid.row.metrics.searchConsole?.page"
       @close="paid = undefined"
     />
   </div>

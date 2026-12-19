@@ -3,7 +3,11 @@ import { computed, watch } from "vue";
 import { useQuery, useQueryState } from "#imports";
 import { z } from "zod";
 
-const props = defineProps<{ domain: string; brandTerms: string[] }>();
+const props = defineProps<{
+  domain: string;
+  brandTerms: string[];
+  settings?: boolean;
+}>();
 const site = defineModel<string>("site", { required: true });
 const property = defineModel<string>("property", { required: true });
 const sources = useQuery(
@@ -21,6 +25,9 @@ watch(
   useQueryState(sources),
   (result) => {
     if (result.state !== "success") return;
+    if (site.value !== "auto" && !result.data.sites.includes(site.value))
+      site.value = "";
+    if (props.settings) return;
     if (site.value === "auto") site.value = result.data.suggestedSite;
     if (property.value === "auto")
       property.value = result.data.suggestedProperty;
@@ -53,10 +60,10 @@ const selectedProperty = computed({
             variant="outline"
             @click="
               site = '';
-              property = '';
+              if (!settings) property = '';
             "
           >
-            Use no sources
+            {{ settings ? "Disconnect Search Console" : "Use no sources" }}
           </UButton>
         </template>
       </UAlert>
@@ -67,31 +74,46 @@ const selectedProperty = computed({
           v-model="selectedSite"
           :items="[
             none,
+            ...(settings
+              ? [
+                  {
+                    value: 'auto',
+                    label: data.suggestedSite
+                      ? 'Auto · ' + data.suggestedSite
+                      : 'Auto',
+                  },
+                ]
+              : []),
             ...data.sites.map((value) => ({ value, label: value })),
           ]"
           class="w-full"
         />
       </UFormField>
-      <UFormField label="Google Analytics 4" name="ga4Property">
+      <p
+        v-if="!site || (site === 'auto' && !data.suggestedSite)"
+        class="text-sm text-muted"
+        role="status"
+      >
+        Search Console is disconnected for {{ domain }}.
+        {{
+          data.sites.length
+            ? "Choose a matching property or continue without it."
+            : "No matching property has synced. You can continue without it."
+        }}
+      </p>
+      <UFormField
+        v-if="!settings"
+        label="Google Analytics 4"
+        name="ga4Property"
+      >
         <USelect
           v-model="selectedProperty"
           :items="[none, ...data.properties]"
           class="w-full"
         />
       </UFormField>
-      <p
-        v-if="!data.sites.length || !data.properties.length"
-        class="text-sm text-muted"
-      >
-        Connect
-        {{
-          !data.sites.length && !data.properties.length
-            ? "Search Console and GA4"
-            : !data.sites.length
-              ? "Search Console"
-              : "GA4"
-        }}
-        in Graphed to use free data from your site.
+      <p v-if="!settings && !data.properties.length" class="text-sm text-muted">
+        Connect GA4 in Graphed to use Analytics data.
       </p>
     </template>
   </Query>

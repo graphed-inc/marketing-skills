@@ -13,6 +13,7 @@ export default query(
     return {
       itemId: item.id,
       keyword: item.keyword,
+      ...(item.searchConsole ? { searchConsole: item.searchConsole } : {}),
       brief: await latestBrief(ctx.sql, item.id),
     };
   },

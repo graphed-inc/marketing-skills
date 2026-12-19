@@ -31,7 +31,11 @@ function readCounts(
 ) {
   const filters = JSON.stringify([[rankedKeywordVolumeField, ">=", minVolume]]);
   return sql<CountRow>`
-    SELECT targets.domain, backfills.domain IS NOT NULL AS backfilled,
+    SELECT targets.domain, backfills.domain IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM "seo-research".keyword_count_changes AS changes
+        WHERE changes.domain = targets.domain AND changes.location = ${String(market.location)}::text
+          AND changes.language = ${market.language}
+      ) AS backfilled,
       latest.source, latest.count
     FROM jsonb_array_elements_text(${JSON.stringify(domains)}::jsonb) AS targets(domain)
     LEFT JOIN "seo-research".keyword_count_backfills AS backfills

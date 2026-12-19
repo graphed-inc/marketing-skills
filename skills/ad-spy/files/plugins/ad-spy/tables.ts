@@ -228,3 +228,25 @@ export const researchCellProjections = schema.table(
   },
   (table) => [primaryKey({ columns: [table.runId, table.persona, table.need] })],
 );
+
+/** Competitors whose ads changed since their totals were saved. */
+export const competitorChanges = schema.table(
+  "competitor_changes",
+  {
+    id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    competitor: text().notNull(),
+  },
+  (table) => [index("competitor_changes_competitor").on(table.competitor)],
+);
+
+/** Research changed since its gaps were saved. No persona means all of it. */
+export const researchChanges = schema.table(
+  "research_changes",
+  {
+    id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    runId: text("run_id").notNull(),
+    persona: integer(),
+    need: integer(),
+  },
+  (table) => [index("research_changes_run").on(table.runId)],
+);

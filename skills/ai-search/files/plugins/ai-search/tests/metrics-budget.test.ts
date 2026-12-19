@@ -72,10 +72,10 @@ it("counts an outreach domain only once per competitor-only answer", () => {
 });
 it("includes estimated AI reads on the five default engines", () => {
   expect(estimate(20, defaultEngines, 200, 25)).toMatchObject({
-    perPrompt: 0.4265,
-    toolCredits: 4.6,
+    perPrompt: 1.2085,
+    toolCredits: 20.24,
     aiCredits: 3.93,
-    credits: 8.53,
+    credits: 24.17,
     maxCredits: 25.93,
     aiEstimated: true,
     llmCalls: 100,
@@ -83,10 +83,11 @@ it("includes estimated AI reads on the five default engines", () => {
   });
 });
 it.each([
-  { prompts: 20, billedCredits: 8 },
-  { prompts: 15, billedCredits: 6 },
+  { prompts: 20, billedCredits: 23.34 },
+  { prompts: 15, billedCredits: 17.66 },
+  { prompts: 12, billedCredits: 14.22 },
 ])(
-  "estimates a check within 15% of billed credits for $prompts prompts",
+  "estimates an uncached check within 15% of billed credits for $prompts prompts",
   ({ prompts, billedCredits }) => {
     const { credits, maxCredits } = estimate(prompts, defaultEngines, 200, 0);
 
@@ -101,7 +102,7 @@ it("excludes unavailable engines from a saved check selection", () => {
     estimate(1, ["chatgpt", "perplexity", "claude"], 200, 0),
   ).toMatchObject({
     engines: ["chatgpt"],
-    credits: 0.0393,
+    credits: 0.2693,
     maxCredits: 0.2869,
     llmCalls: 1,
   });

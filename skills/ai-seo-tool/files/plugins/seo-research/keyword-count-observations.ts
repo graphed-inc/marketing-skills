@@ -33,11 +33,34 @@ export function cachedKeywordCount(
   };
 }
 
+/** The caller saves the count itself, so its source rows need no rebuild. */
+export async function countsSaved(sql: AppSql) {
+  await sql`SELECT set_config('seo_research.counts_saved', 'on', true)`;
+}
+
 export async function backfillKeywordCounts(
   sql: AppSql,
   market: Market,
   domains: string[],
 ) {
+  await sql`SELECT pg_advisory_xact_lock(hashtext('seo-research.keyword_counts'))`;
+  // Clear recorded changes before the next statement reads the sources. A
+  // write that commits in between keeps its own record for the next read.
+  await sql`
+    WITH changed AS (
+      DELETE FROM "seo-research".keyword_count_changes
+      WHERE domain IN (SELECT jsonb_array_elements_text(${JSON.stringify(domains)}::jsonb))
+        AND location = ${String(market.location)}::text AND language = ${market.language}::text
+      RETURNING domain
+    ), cleared AS (
+      DELETE FROM "seo-research".keyword_count_backfills
+      WHERE domain IN (SELECT domain FROM changed)
+        AND location = ${market.location}::int AND language = ${market.language}::text
+    )
+    DELETE FROM "seo-research".keyword_count_observations
+    WHERE domain IN (SELECT domain FROM changed)
+      AND location = ${market.location}::int AND language = ${market.language}::text
+  `;
   // Claim each domain and seed its observations in one statement. The
   // marker also covers domains with no surviving cache entry or report.
   await sql`

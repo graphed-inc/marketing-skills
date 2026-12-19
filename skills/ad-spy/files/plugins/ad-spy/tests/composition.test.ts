@@ -119,11 +119,13 @@ it(
           .sort(),
       ).toEqual([
         "ads",
+        "competitor_changes",
         "competitor_summaries",
         "concepts",
         "mapping_diagnostics",
         "research",
         "research_cell_projections",
+        "research_changes",
         "research_projections",
         "runs",
         "setup",
@@ -147,6 +149,7 @@ it(
         "0003_reconciled_tool_calls",
         "0004_spooky_stephen_strange",
         "0005_long_the_hood",
+        "0006_source_changes",
       ]);
       for (const { file, id, sha256 } of migrations) {
         const source = await readFile(

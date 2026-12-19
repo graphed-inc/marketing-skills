@@ -1,3 +1,4 @@
+import { projectSite } from "./search-site.js";
 import type { AppSql } from "@graphed/cloud-sdk";
 import {
   defaultProjectId,
@@ -23,7 +24,9 @@ type Row = { id: string; config: string };
 function decode(row: Row) {
   const config = { ...JSON.parse(row.config), id: row.id };
   delete config.historyFrom;
-  return projectRow.parse(config);
+  const project = projectRow.parse(config);
+  project.gscSite = projectSite(project.domain, project.gscSite);
+  return project;
 }
 
 export async function getProject(
@@ -48,6 +51,7 @@ export async function listProjects(sql: AppSql, settings: AiSearchSettings) {
 }
 
 export async function insertProject(sql: AppSql, { id, ...config }: Project) {
+  config.gscSite = projectSite(config.domain, config.gscSite);
   await sql`INSERT INTO "ai-search".projects (id, config, overview_ready) VALUES (${id}, ${JSON.stringify(config)}::jsonb, true) ON CONFLICT DO NOTHING`;
 }
 
@@ -96,6 +100,7 @@ export async function updateProject(
       Object.entries(changes).filter(([, value]) => value !== undefined),
     ),
   });
+  config.gscSite = projectSite(config.domain, config.gscSite);
   if (!distinctFromBrand(config))
     throw new Error("Competitors must be distinct from the brand");
   await sql`UPDATE "ai-search".projects SET config = ${JSON.stringify(config)}::jsonb ||

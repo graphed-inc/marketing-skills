@@ -12,12 +12,34 @@ import {
   listRefreshKeywordCap,
   removeListKeywordsInput,
 } from "../../lists-shared";
+import { useArticleLink } from "../composables/useArticleLink";
 import { useSeoRun } from "../composables/useSeoRun";
-import { asRow, asRows, jsonObject, savedReport } from "../utils/seo-data";
+import {
+  asRow,
+  asRows,
+  jsonObject,
+  savedReport,
+  type SeoRow,
+} from "../utils/seo-data";
 
 const props = defineProps<{ listId: string; projectId: string }>();
 const scope = { projectId: props.projectId, listId: props.listId };
 const { run, state } = useSeoRun();
+const articleLink = useArticleLink();
+const keywordArticle =
+  articleLink &&
+  (({ keyword, volume, kd }: SeoRow) =>
+    typeof keyword === "string"
+      ? articleLink({
+          ...scope,
+          keyword,
+          source: "list",
+          evidence: {
+            volume: typeof volume === "number" ? volume : null,
+            kd: typeof kd === "number" ? kd : null,
+          },
+        })
+      : undefined);
 const list = useQuery(
   "seo-research/queries/keyword-list",
   scope,
@@ -181,6 +203,7 @@ async function remove() {
           title="Saved keywords"
           :rows="keywords"
           :fields="['keyword', 'volume', 'kd', 'cpc', 'intent', 'avgRd']"
+          :article="keywordArticle"
         />
         <div v-if="keywords.length" class="flex flex-wrap gap-3">
           <USelect

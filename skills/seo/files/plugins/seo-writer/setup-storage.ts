@@ -1,4 +1,4 @@
-import type { AppSql } from "@graphed/cloud-sdk";
+import type { AppSql, AppTools } from "@graphed/cloud-sdk";
 import type { z } from "zod";
 import type { WriterSettings } from "./inputs.js";
 import {
@@ -144,6 +144,7 @@ export async function saveSetup(
   sql: AppSql,
   settings: WriterSettings,
   input: z.output<typeof setupUpdate>,
+  warehouse?: Pick<AppTools["warehouse"], "query">,
 ) {
   await sql`SELECT pg_advisory_xact_lock(hashtext('seo-writer:setup'))`;
   const saved = await setupRow(sql);
@@ -235,6 +236,7 @@ export async function saveSetup(
       projectId,
       setupSelection(next.values.selection),
       100,
+      warehouse,
     );
     next.values.itemId = items[0]?.id ?? "";
     if (!next.values.itemId) throw new Error("Choose a keyword to brief");

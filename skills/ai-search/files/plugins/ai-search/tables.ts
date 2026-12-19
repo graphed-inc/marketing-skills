@@ -142,6 +142,18 @@ export const overviewRunStats = aiSearch.table(
   ],
 );
 
+/** Checks whose answers changed since their totals were saved. */
+export const overviewChanges = aiSearch.table(
+  "overview_changes",
+  {
+    id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    projectId: text("project_id").notNull(),
+    runId: text("run_id").notNull(),
+    engine: text().notNull(),
+  },
+  (table) => [index("overview_changes_run").on(table.projectId, table.runId)],
+);
+
 export const toolCache = aiSearch.table(
   "tool_cache",
   {

@@ -195,14 +195,17 @@ export function selectLinks(
     .slice(0, limit);
 }
 
+/** Matches a page whether or not its URL has www or a trailing slash. */
+export function pageKey(url: string) {
+  return url.replace(/^https?:\/\/(?:www\.)?/, "").replace(/\/(?=\?|$)/, "");
+}
+
 export function mergePages(domain: string, pages: Page[]) {
   const byUrl = new Map<string, Page>();
   for (const page of pages) {
     const url = pageUrl(page.url, `https://${domain}/`, domain);
     if (!url) continue;
-    const key = url
-      .replace(/^https?:\/\/(?:www\.)?/, "")
-      .replace(/\/(?=\?|$)/, "");
+    const key = pageKey(url);
     const previous = byUrl.get(key);
     byUrl.set(key, {
       url: previous?.url ?? url,

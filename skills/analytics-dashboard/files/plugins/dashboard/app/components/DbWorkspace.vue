@@ -96,8 +96,9 @@ watch(
   { immediate: true },
 );
 async function saved(id: string) {
-  editing.value = undefined;
+  // The board's own page replaces this one, so show the board only once there.
   await router.push({ path: `/dashboards/${id}`, query: route.query });
+  editing.value = undefined;
 }
 
 async function move(list: DbResult<"boards">, id: string, offset: number) {

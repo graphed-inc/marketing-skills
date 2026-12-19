@@ -6,6 +6,7 @@ import {
 } from "@graphed/cloud-sdk";
 import { getWorkflowMetadata } from "workflow";
 import type { Market } from "../inputs.js";
+import { countsSaved } from "../keyword-count-observations.js";
 import { number, record, string } from "../tool-results.js";
 
 export async function writeReport(
@@ -19,6 +20,8 @@ export async function writeReport(
     kind === "site-overview" ? number(record(result).rankedKeywordCount) : null;
   const location = number(input.location);
   const language = string(input.language);
+  const counted = count !== null && location !== null && language !== null;
+  if (counted) await countsSaved(sql);
   await sql`
     WITH report AS (
       INSERT INTO reports (run_id, project_id, kind, domain, input, result)
@@ -31,7 +34,7 @@ export async function writeReport(
       (domain, location, language, source, filters, input_hash, count, recency)
     SELECT domain, ${location}::int, ${language}, 'site-overview', 'null'::jsonb, '',
       ${count}::double precision, completed_at
-    FROM report WHERE ${count !== null && location !== null && language !== null}
+    FROM report WHERE ${counted}
     ON CONFLICT (domain, location, language, source, filters, input_hash)
     DO UPDATE SET count = excluded.count, recency = excluded.recency
     WHERE saved.recency < excluded.recency

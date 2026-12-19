@@ -5,6 +5,7 @@ import { gapInput, settings } from "../inputs.js";
 import type { RankedKeyword } from "../keywords.js";
 import { rankMover } from "../rankings.js";
 import {
+  decliningQueries,
   periodComparison,
   strikingDistanceQueries,
   topQueries,
@@ -259,7 +260,7 @@ it("reads striking-distance queries with a bound property and inclusive position
   });
 });
 
-it("compares clicks and impressions and preserves an unavailable position baseline", async () => {
+it("withholds changes when the baseline has no coverage", async () => {
   const query = warehouseWith([
     { period: "current", pos: "12.5", impr: 20, clk: 7 },
   ]);
@@ -268,9 +269,49 @@ it("compares clicks and impressions and preserves an unavailable position baseli
   ).resolves.toMatchObject({
     data: {
       current: { position: 12.5 },
-      change: { clicks: 7, impressions: 20, position: null },
+      coverage: { complete: false },
+      change: { clicks: null, impressions: null, position: null },
     },
   });
+});
+
+it("requires all observed dates in both windows, even if totals are positive", async () => {
+  for (const days of [6, 90]) {
+    const query = warehouseWith([
+      { period: "current", covered: "90", pos: 12, impr: 20, clk: 7 },
+      { period: "previous", covered: days, pos: 15, impr: 10, clk: 4 },
+    ]);
+    const { data } = await periodComparison(
+      { query },
+      { domain: "acme.example", days: 90 },
+    );
+    expect(data.coverage).toEqual({
+      days: 90,
+      current: 90,
+      previous: days,
+      complete: days === 90,
+    });
+    expect(data.change).toEqual(
+      days === 90
+        ? { clicks: 3, impressions: 10, position: -3 }
+        : { clicks: null, impressions: null, position: null },
+    );
+  }
+});
+
+it("suppresses declines with incomplete or unknown keyword history", async () => {
+  for (const days of [null, 29, 30]) {
+    const query = warehouseWith([
+      { query: "trail map", clk: 3, previous: 12, change: -9 },
+      { query: null, currentDays: days, previousDays: 30 },
+    ]);
+    const result = await decliningQueries(
+      { query },
+      { domain: "acme.example", days: 30 },
+    );
+    expect(result.coverage.complete).toBe(days === 30);
+    expect(result.data).toHaveLength(days === 30 ? 1 : 0);
+  }
 });
 
 it("returns a disconnected response if the warehouse has no matching property", async () => {

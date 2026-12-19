@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useQueryState } from "#imports";
+import { cleanDomain } from "../../market";
 import { availableEngines } from "../../engines-shared";
 import {
   defaultEngines,
@@ -133,11 +134,13 @@ async function save() {
       <GFrame inner-class="space-y-4 p-4 sm:p-6">
         <h2 class="font-semibold">Data sources</h2>
         <AisSources
+          v-if="cleanDomain(form.domain) === sourceDomain"
           v-model:site="form.gscSite"
           v-model:property="form.ga4Property"
           :domain="sourceDomain"
           :brand="form.brand"
         />
+        <p v-else class="text-sm text-muted">Save the new domain to see its data sources.</p>
       </GFrame>
       <GFrame inner-class="space-y-5 p-4 sm:p-6">
         <h2 class="font-semibold">Checks and budget</h2>

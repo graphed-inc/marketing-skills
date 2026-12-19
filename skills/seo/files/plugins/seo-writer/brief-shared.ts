@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { WarehouseValue } from "@graphed/cloud-sdk";
+import { searchEvidence } from "./inputs.js";
 
 // Allow six sections, metadata, and up to eleven link recommendations,
 // including JSON structure and more verbose languages.
@@ -40,6 +41,9 @@ const competitor = z.object({
 });
 export const briefSchema = modelBriefSchema.extend({
   competitors: z.array(competitor).default([]),
+  searchConsole: searchEvidence.optional(),
+  /** Set when the brief updates this page instead of adding an article. */
+  refreshUrl: z.string().optional(),
 });
 export type Brief = z.output<typeof briefSchema>;
 export type Link = z.output<typeof link>;

@@ -1,3 +1,4 @@
+import { projectSite } from "./search-site.js";
 import type { AppSql } from "@graphed/cloud-sdk";
 import { z } from "zod";
 import { defaultProjectId, type SeoSettings } from "./inputs.js";
@@ -30,6 +31,7 @@ async function setupRow(sql: AppSql) {
   `;
   if (!saved) return;
   const { step, values, pending } = storedSetup.parse(JSON.parse(saved.state));
+  values.gscSite = projectSite(values.domain, values.gscSite) ?? "";
   const state = { step, values, pending };
   const [run] = saved.runId && state.pending
     ? await sql<{ status: string }>`
@@ -134,6 +136,7 @@ export async function saveSetup(
         throw new Error("Confirm and run the first research before continuing");
     }
   }
+  next.values.gscSite = projectSite(next.values.domain, next.values.gscSite) ?? "";
   const rows = await sql`
     INSERT INTO setup (id, revision, state) VALUES ('install', ${revision + 1}::int, ${JSON.stringify(next)}::jsonb)
     ON CONFLICT (id) DO UPDATE SET state = excluded.state, revision = excluded.revision,

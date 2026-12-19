@@ -22,6 +22,13 @@
       "when": 1797220712400,
       "tag": "0002_wakeful_roland_deschain",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797395078598,
+      "tag": "0003_source_changes",
+      "breakpoints": true
     }
   ]
 }

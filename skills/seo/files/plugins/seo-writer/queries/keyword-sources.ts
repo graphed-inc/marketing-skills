@@ -4,7 +4,11 @@ import { readKeywordSources } from "../sources.js";
 
 export default query(
   {
-    input: projectInput.extend({ listId: id.optional(), ...pageInput }),
+    input: projectInput.extend({
+      listId: id.optional(),
+      runId: id.optional(),
+      ...pageInput,
+    }),
   },
   (input, ctx: WriterContext) =>
     readKeywordSources(
@@ -13,5 +17,6 @@ export default query(
       input.listId,
       input.limit,
       input.offset,
+      input.runId,
     ),
 );
