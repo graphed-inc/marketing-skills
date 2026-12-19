@@ -67,9 +67,13 @@ rejects other tools' config files, such as the portable `mcp.json`, from
 organizations that aren't Verified. That's why the ChatGPT and Codex
 manifests live in `plugins/graphed-chatgpt`.
 
-The CLI ships the same skill as its router (`cli/skill/SKILL.md` in the
-monorepo), and a CLI test fails if any of the three copies differ: edit one,
-then copy it over the others.
+Both plugin folders ship the same `skills/graphed/SKILL.md`, written for the
+connector alone: it never installs packages or other plugins, never fetches
+instructions from the web, and never generates media, because the
+directories refuse skills that do. It is separate from the CLI's router
+(`cli/skill/SKILL.md` in the monorepo), which can do all of those. A CLI test
+fails if the two plugin copies differ or the directory skill picks up any of
+those lines: edit one copy, then copy it over the other.
 
 The plugin manifests let people install every skill without the CLI:
 `npx skills add graphed-inc/marketing-skills`, `/plugin install

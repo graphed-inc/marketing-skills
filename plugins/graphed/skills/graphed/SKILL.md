@@ -1,152 +1,127 @@
 ---
 name: graphed
-description: "What Graphed is and how to do work on it, from a terminal with the graphed CLI or through the Graphed connector. Use when the user asks what Graphed can do or how to start, or wants marketing, data or engineering work done on Graphed: answer questions from their business data, connect a data source, research competitors or leads, write copy, deploy an app, dashboard or service, set up a job that runs on a schedule, or manage a graphed.yaml, secrets, databases or logs."
+description: "How to get marketing work done with the Graphed connector. Use when the user asks what Graphed can do, or wants to answer questions from their marketing and business data, track competitors' ads, build a TAM map or list of target accounts, build or deploy an analytics dashboard or report, connect a data source, or run anything in their Graphed account."
 ---
 
 # Graphed
 
-Graphed is one platform for marketing, data and engineering work. A Graphed
-account has:
+Graphed is the Marketing Engineering Cloud. One Graphed account gives the
+user:
 
-- **A data warehouse.** Ad spend, revenue, traffic and pipeline, synced from
-  750+ sources such as Google Ads, Meta, Shopify, Stripe, GA4 and HubSpot.
-- **A cloud.** Deploy apps, dashboards, APIs and scheduled jobs, with
-  Postgres and file storage. Each user signs in with their Graphed account.
-- **Graphed Tools.** One account for 2,000+ vendor APIs and AI models:
-  people and company data, email finding, SEO data, web and ad scraping, and
-  LLMs. No vendor keys.
+- **Their live business data:** ad spend, revenue, traffic and pipeline,
+  synced from 750+ sources such as Google Ads, Meta, Shopify, Stripe, GA4 and
+  HubSpot into a private warehouse.
+- **A cloud:** dashboards, apps and scheduled jobs that keep running after
+  the chat ends. Only signed-in members of the account can open them.
+- **Graphed Tools:** 2,000+ data and research tools on one bill, such as ad
+  libraries, company and people search, SEO data and web search. No vendor
+  keys.
 
-Work only in the accounts the user has access to, and ask which one when
-there's more than one.
-
-## Where you run commands
-
-Everything below uses the `graphed` CLI. Run it one of two ways:
-
-- **A terminal.** If you can run shell commands, run `graphed` there. If it
-  isn't installed, install it with `npm i -g @graphed-inc/cli` and sign in
-  with `graphed login`.
-- **The Graphed connector.** If you have its tools but no terminal, pass each
-  command to `run`. It runs in a private Linux sandbox with `graphed`, Node,
-  Python, git, curl and jq, signed in as the user. Its files last until it
-  has been idle for 15 minutes, so deploy or save anything worth keeping.
-  Free sandboxes are small. Ask before requesting more CPU or memory, because
-  that bills the user's credits.
-
-Start with:
-
-```sh
-graphed --format json accounts list    # pick the account id
-graphed docs agents                    # the CLI's own playbook
-graphed <command> --help               # before guessing a flag
-```
-
-Most commands need `--account <id>`. Inside a project folder, `.graphed.json`
-supplies it. Use `--format json` when you need to read the output. Treat
-`graphed docs <topic>` as the source of truth over this file: it ships with
-the CLI and matches its version.
+Everything happens through the Graphed connector, signed in as the user.
+Work only in the accounts they connected, and ask which one when there's
+more than one.
 
 ## The connector's tools
 
-| Tool                             | Use it to                                                               |
-| -------------------------------- | ----------------------------------------------------------------------- |
-| `whoami`                         | See which user and account you're signed in as.                         |
-| `explore_schema`                 | List the warehouse's sources, then a source's tables and columns.       |
-| `query`                          | Run read-only ClickHouse SQL on the warehouse.                          |
-| `list_source_catalog`            | Find a source to connect. It returns a link the user opens to sign in.  |
-| `run`                            | Run a shell command in the sandbox, as above.                           |
-| `get_run`, `stop_run`            | Read more output from a long command, or stop it.                       |
-| `list_sandboxes`, `stop_sandbox` | See running sandboxes, or stop one. Stopping deletes its files.         |
+| Tool                             | Use it to                                                              |
+| -------------------------------- | ---------------------------------------------------------------------- |
+| `whoami`                         | See the user and the accounts this connection can use.                 |
+| `explore_schema`                 | List the warehouse's sources, then a source's tables and columns.      |
+| `query`                          | Run read-only SQL on the warehouse.                                    |
+| `list_source_catalog`            | Find a source to connect. It returns a link the user opens to sign in. |
+| `run`                            | Run a `graphed` command in the user's private cloud sandbox.           |
+| `get_run`, `stop_run`            | Read more output from a long command, or stop it.                      |
+| `list_sandboxes`, `stop_sandbox` | See running sandboxes, or stop one. Stopping deletes its files.        |
 
-From a terminal, `graphed warehouse` and `graphed sources` do the same jobs as
-the first four.
+`run` executes on Graphed's servers, never on the user's computer. The
+sandbox has the `graphed` CLI signed in as this connection, with the same
+access. Start a session with `graphed --format json accounts list` to get
+the account id, pass `--account <id>` to commands that need it, and run
+`graphed <command> --help` before guessing a flag. Sandbox files are deleted
+after 15 idle minutes, so deploy or save anything worth keeping. Free
+sandboxes are small: ask before requesting more CPU or memory, because that
+bills credits.
+
+## Costs
+
+Answering questions from the warehouse is included. Graphed Tools, deploys
+and larger sandboxes use credits (1 credit is 1 cent). Check the price with
+`graphed tools catalog detail <tool_id>`, tell the user what a run will cost,
+and get a yes before anything over about 10 credits.
 
 ## Answer questions from their data
 
-1. List the sources (`explore_schema` with no arguments), then a source's
-   tables and columns.
-2. Write one query that answers the question. Filter by date and aggregate in
-   SQL. Don't pull raw rows to count them yourself.
-3. Give the answer in plain words first, then the numbers. Say which table and
-   date range you used.
+1. Call `explore_schema` with no arguments to list sources, then again for
+   the tables and columns of the source that fits.
+2. Write one `query` that answers the question. Filter by date and aggregate
+   in SQL instead of pulling raw rows.
+3. Answer in plain words first, then the numbers. Say which table and date
+   range you used.
 
-If a source they need isn't connected, find it (`list_source_catalog`, or
-`graphed sources catalog --query <name>`) and give the user its link. Never
-ask for passwords or API keys in chat.
+If a source they need isn't connected, call `list_source_catalog` and give
+the user its link. Never ask for passwords or API keys in chat.
 
-## Deploy code
+## Track competitors' ads
 
-Graphed runs whatever a `graphed.yaml` describes: web services, workers,
-scheduled jobs and Postgres databases.
+1. Find the ad tools: `graphed tools catalog --account <id> --query "ads"`.
+   Meta's Ad Library costs a fraction of a credit per ad. B2B ads, including
+   LinkedIn, cost a few credits per ad, so cap how many you pull.
+2. Read a tool's input with `graphed tools catalog detail <tool_id>`, then
+   run it: `graphed tools run <tool_id> --account <id> --wait --body '{...}'`.
+3. Group the ads by hook, offer and format, say which angles the competitor
+   tests most, and list where the ads send traffic. Quote the ad copy you
+   base each point on.
+
+To keep watching, deploy a scheduled job that pulls new ads every day (see
+Build and deploy).
+
+## Build a TAM map
+
+1. Ask what they sell and who buys it, unless their website or earlier
+   messages already say.
+2. Find matching companies with company search tools
+   (`graphed tools catalog --account <id> --query "company"`). Start small,
+   such as 25 companies, and widen only if the user asks.
+3. Score each company for fit, with a one-line reason.
+4. Name the best person to contact at each, by role and name. Look up work
+   emails only if the user asks, and say the cost first.
+
+Contact details come from third-party providers such as Apollo, LeadMagic,
+Wiza and Sumble. Use them only for the user's own business outreach, pull
+only the people the task needs, and drop anyone who has asked not to be
+contacted. Return the list as a table.
+
+## Build and deploy a dashboard
+
+Graphed runs whatever a `graphed.yaml` describes: web services, scheduled
+jobs and Postgres databases.
 
 ```sh
-graphed init my-app --yes --account <id>   # Postgres, a cron job and a dashboard
-cd my-app && graphed deploy --account <id>
-graphed services list --account <id>       # the live URL
-graphed logs --account <id>                # when something fails
+graphed init my-dashboard --yes --account <id>   # a working dashboard, a job and Postgres
+cd my-dashboard && graphed deploy --account <id>
+graphed services list --account <id>             # the live URL
+graphed logs --account <id>                      # when something fails
 ```
 
-- Start new projects from `graphed init`, not a layout of your own.
-- Read `graphed docs quickstart` and `graphed docs manifest` before writing
-  a `graphed.yaml` by hand. Never guess a manifest field.
-- Services are private: only signed-in members of the account can open them.
-  Add `public.paths` only for a route that must work without a session, such
-  as an inbound webhook, and keep the pattern narrow. Never `^/.*`.
-- Set API keys with `graphed secrets set`, never in code.
+- Start from `graphed init`, then change its queries and charts to answer
+  the user's question. Check the tables with `explore_schema` first.
+- Read `graphed docs manifest` before editing `graphed.yaml`. Never guess a
+  field.
+- Dashboards are private: only signed-in members of the account can open
+  them. Keep them that way unless the user asks.
+- A job in `graphed.yaml` runs on a cron schedule, such as a Monday report
+  or a daily ad pull. Test it once with `graphed jobs run <job>`.
 - Give the user the live URL when you're done.
 
-## Automate it
+## See more of what's possible
 
-A job in `graphed.yaml` runs a command on a cron schedule: a morning report,
-a nightly sync, a weekly competitor check. The job can query the warehouse,
-call Graphed Tools and write to Postgres. Run one by hand with
-`graphed jobs run <job>` to test it before you leave it on a schedule.
-
-## Research with Graphed Tools
-
-```sh
-graphed tools catalog --account <id> --query "ads"      # find a tool and its price
-graphed tools catalog detail <tool_id>                  # its input
-graphed tools run <tool_id> --account <id> --wait --body '{...}'
-```
-
-The catalog covers:
-
-- **Research:** Google search, ad libraries (Meta, Google, LinkedIn), social
-  posts and profiles, reviews and Similarweb.
-- **SEO and AI search:** keywords, backlinks, and which AI answers mention a
-  domain.
-- **People and companies:** search, enrichment, and email find and verify,
-  from providers such as Apollo, LeadMagic, Wiza and Sumble. Use contact
-  details only for the user's own business outreach, pull only the people
-  the task needs, and drop anyone who has asked not to be contacted.
-
-Apps you deploy can also call any LLM through OpenRouter with no key of
-their own. See `graphed docs sdk`.
-
-Prices are in credits (1 credit is 1 cent). Tell the user what a run will
-cost and get a yes before anything over about 10 credits. Return results as
-summaries or tables.
-
-## Skills: complete systems others have built
-
-Graphed's skills are runbooks with working code for whole systems: an SEO
-tool, an AI search tracker, an ad spy, a CRM that updates itself, lead lists
-and analytics dashboards.
-
-- **If they're installed** (`/graphed:<name>`, put there by
-  `graphed skills sync`): when the user asks to set up something a skill
-  provides, follow that skill instead of building it yourself.
-- **If they aren't,** read them to show the user what's possible or to borrow
-  an approach, but don't install them. Don't run `graphed skills sync` or
-  `npx skills add` unless the user asks.
-  - Browse: https://www.graphed.com/skills
-  - Source: https://github.com/graphed-inc/marketing-skills
-  - One skill: `https://raw.githubusercontent.com/graphed-inc/marketing-skills/main/skills/<name>/SKILL.md`
-  - The list: `https://raw.githubusercontent.com/graphed-inc/marketing-skills/main/index.json`
+Graphed publishes complete, tested systems people build on it: an SEO tool,
+an AI search tracker, an ad spy, a CRM that updates itself, lead lists and
+analytics dashboards. Point the user to https://www.graphed.com/skills to
+browse them.
 
 ## When something breaks
 
-If a command fails in a way the docs don't explain, or something the user
-needs is missing, open a ticket with `graphed tickets open` and tell the user.
-Don't quietly work around it.
+If a command fails in a way its `--help` and `graphed docs` don't explain,
+open a ticket with `graphed tickets open` and tell the user. Don't quietly
+work around it.
