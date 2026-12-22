@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "graphed",
   "version": "1.0.0",
-  "description": "Answer questions from your business data, research with 2,000+ data and AI tools, and deploy apps and scheduled jobs on Graphed's cloud.",
+  "description": "Graphed is the Marketing Engineering Cloud: answers from your live business data, competitor and market research with 2,000+ tools, and dashboards and automations that keep running.",
   "author": {
     "name": "Graphed",
     "email": "support@graphed.com",
@@ -17,21 +17,21 @@
       "onboardingSkill": "./skills/graphed/SKILL.md",
       "interface": {
         "displayName": "Graphed",
-        "shortDescription": "Ask questions of your data",
-        "longDescription": "Graphed lets ChatGPT answer questions from your own business data and do work in your Graphed account.\n\n- Ask about ad spend, revenue, traffic and pipeline in plain English. ChatGPT finds the right tables in your Graphed warehouse, runs a read-only query and explains the answer.\n- Research competitors, keywords and leads, and generate images and video, with Graphed Tools: one account for 2,000+ data and AI tools.\n- Build and deploy dashboards, apps and scheduled jobs on Graphed's cloud through the Graphed CLI, running in a private sandbox signed in as you.\n- Connect new data sources such as Google Ads, Meta, Shopify, Stripe, GA4 and HubSpot.\n\nFor marketing, growth and engineering teams on Graphed. You need a Graphed account. ChatGPT sees only the accounts you pick when you sign in, and queries are read-only. Paid tools and larger sandboxes use Graphed credits, and ChatGPT asks first. Disconnect any time in Graphed under Settings, CLI & assistants.",
+        "shortDescription": "Your marketing data, answered",
+        "longDescription": "Graphed is the Marketing Engineering Cloud, now inside ChatGPT. Get answers from your real numbers, then turn them into research, dashboards and automations that keep working after the chat ends.\n\n- Ask about ad spend, revenue, traffic and pipeline in plain English. ChatGPT finds the right tables in your Graphed warehouse, runs a read-only query and explains the answer.\n- Track the ads your competitors run on Meta and LinkedIn, and see the hooks, offers and landing pages they test.\n- Build a TAM map: find the companies that fit your ideal customer, score each one, and name the best person to reach.\n- Build and deploy analytics dashboards and scheduled reports on Graphed's cloud, through the Graphed CLI running in a private sandbox signed in as you.\n- Connect new data sources such as Google Ads, Meta, Shopify, Stripe, GA4 and HubSpot, from 750+ supported.\n\nFor marketing, growth and engineering teams. You need a Graphed account. ChatGPT works only in the accounts you pick when you sign in, and queries are read-only. Disconnect any time in Graphed under Settings, CLI & assistants.",
         "developerName": "Graphed",
         "category": "Productivity",
         "capabilities": [
-          "Answer questions from your Graphed data warehouse",
-          "Run read-only SQL on your synced sources",
-          "Research competitors, keywords and leads with Graphed Tools",
-          "Generate images and video with Graphed Tools",
-          "Deploy apps, dashboards and scheduled jobs on Graphed"
+          "Answer questions from your live marketing and business data",
+          "Track the ads your competitors run and the angles they test",
+          "Build a TAM map of target accounts with the best contact at each",
+          "Build and deploy analytics dashboards and scheduled reports",
+          "Connect sources like Google Ads, Meta, Shopify and HubSpot"
         ],
         "defaultPrompt": [
-          "What did we spend on Google Ads last week, and what was the cost per conversion?",
-          "Which marketing channel drove the most revenue this month compared with last month?",
-          "What can Graphed do for my marketing team?"
+          "Use Graphed Tools to pull Notion's live ads from the Meta Ad Library and tell me which angles they test most.",
+          "Build a TAM map of 25 US companies that fit our ideal customer, with the best person to contact at each.",
+          "Build an analytics dashboard of weekly sessions and revenue by channel, and give me the link."
         ],
         "websiteURL": "https://www.graphed.com",
         "supportURL": "https://www.graphed.com/mcp",
@@ -44,6 +44,57 @@
       },
       "publication": {
         "countries": ["US"]
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Answer a question from the user's connected GA4 data",
+              "prompt": "Which traffic sources brought the most purchases last month, and how did that compare with the month before?",
+              "tools_triggered": "explore_schema, query",
+              "expected_behavior": "Lists the warehouse sources and the GA4 tables, runs one read-only query over the last two full months, and answers in plain words first, then a small table of purchases by source with the change, naming the table and date range used."
+            },
+            {
+              "description": "Track a competitor's ads on Meta",
+              "prompt": "Use Graphed Tools to pull Notion's live ads from the Meta Ad Library and tell me which angles they test most.",
+              "tools_triggered": "run, get_run",
+              "expected_behavior": "Runs the Meta Ad Library tool through the Graphed CLI in the sandbox, states the small credit cost, and summarizes the active ads grouped by hook or offer, with counts and the landing pages they link to."
+            },
+            {
+              "description": "Build a TAM map of target accounts",
+              "prompt": "Build a TAM map of 25 US companies that sell project management software to teams of 50 to 500 people, with the best person to contact at each.",
+              "tools_triggered": "run, get_run",
+              "expected_behavior": "Searches company and people data with Graphed Tools, returns 25 companies with a fit score and a one-line reason for each, and names one relevant contact per company by name and title, without bulk email lookups."
+            },
+            {
+              "description": "Build and deploy an analytics dashboard",
+              "prompt": "Build an analytics dashboard of weekly sessions and revenue by channel from our GA4 data, and give me the link.",
+              "tools_triggered": "explore_schema, run, get_run",
+              "expected_behavior": "Finds the GA4 tables, creates a Graphed project with a dashboard that queries weekly sessions and revenue by channel, deploys it, and returns the private URL that only signed-in members of the account can open."
+            },
+            {
+              "description": "Find a data source to connect",
+              "prompt": "I want to add our Shopify store to Graphed. What do I need to do?",
+              "tools_triggered": "list_source_catalog",
+              "expected_behavior": "Finds Shopify in the source catalog and gives the user the link to connect it in Graphed, explaining they sign in to Shopify there. It does not ask for passwords or API keys in chat."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Unrelated general-knowledge question",
+              "prompt": "What's the weather going to be in Paris tomorrow?"
+            },
+            {
+              "description": "Unrelated personal task",
+              "prompt": "Give me a recipe for a vegetarian lasagna for six people."
+            },
+            {
+              "description": "Writing help with no data or Graphed work involved",
+              "prompt": "Translate this sentence into Spanish: Thanks for coming to our launch event."
+            }
+          ]
+        },
+        "commerce": false
       }
     }
   }
