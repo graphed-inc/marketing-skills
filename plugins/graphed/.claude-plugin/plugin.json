@@ -1,7 +1,7 @@
 {
   "name": "graphed",
   "description": "Graphed for Claude: answer questions from your business data, research with 2,000+ data and AI tools, and deploy apps and scheduled jobs on Graphed's cloud.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": {
     "name": "Graphed",
     "email": "support@graphed.com",
@@ -18,7 +18,5 @@
     "warehouse",
     "deploy"
   ],
-  "skills": "./skills/",
-  "mcpServers": "./.mcp.json",
-  "icon": "./.claude-plugin/icon.png"
+  "icon": "./assets/icon.png"
 }

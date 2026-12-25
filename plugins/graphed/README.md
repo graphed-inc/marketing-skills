@@ -12,8 +12,7 @@ explains what Graphed can do and how to use it.
 
 ## Connecting
 
-Install the plugin, then sign in with your Graphed account when your
-assistant asks.
+Sign in with your Graphed account when Claude asks.
 You pick which Graphed accounts the assistant can use. Queries on your data
 are read-only. Commands run in a private sandbox signed in as you, and its
 files are deleted after 15 idle minutes. Disconnect any time from

@@ -52,12 +52,13 @@ skills/
 .agents/plugins/
   marketplace.json       # Codex marketplace entry
 plugins/graphed/         # plugin `graphed` for Claude (directory and Claude Code)
-  .claude-plugin/plugin.json, icon.png    # manifest and directory icon
+  .claude-plugin/plugin.json              # manifest
+  assets/icon.png                         # directory icon
   .mcp.json                               # the Graphed connector
   skills/graphed/SKILL.md                 # the one skill: what Graphed is
 plugins/graphed-chatgpt/ # the same plugin for ChatGPT and Codex (portable format)
   plugin.json, mcp.json, assets/
-  skills/graphed/SKILL.md                 # same file as above
+  skills/graphed/SKILL.md                 # same skill, with example commands
 ```
 
 `plugins/graphed` is the Graphed connector plus one skill, `graphed`, which
@@ -67,13 +68,19 @@ rejects other tools' config files, such as the portable `mcp.json`, from
 organizations that aren't Verified. That's why the ChatGPT and Codex
 manifests live in `plugins/graphed-chatgpt`.
 
-Both plugin folders ship the same `skills/graphed/SKILL.md`, written for the
-connector alone: it never installs packages or other plugins, never fetches
-instructions from the web, and never generates media, because the
+Both plugin folders ship their own `skills/graphed/SKILL.md`, written for
+the connector alone: it never installs packages or other plugins, never
+fetches instructions from the web, and never generates media, because the
 directories refuse skills that do. It is separate from the CLI's router
-(`cli/skill/SKILL.md` in the monorepo), which can do all of those. A CLI test
-fails if the two plugin copies differ or the directory skill picks up any of
-those lines: edit one copy, then copy it over the other.
+(`cli/skill/SKILL.md` in the monorepo), which can do all of those.
+
+Claude's directory also refuses commands, install steps, variables and
+settings file names in any of the plugin's text, README and `plugin.json`
+included. So the Claude copy describes the work in plain words and leaves
+the commands to the connector's own tool descriptions. The ChatGPT copy keeps
+example commands. A CLI test checks both. When you change the advice in one
+copy, change it in the other. Bump `version` in the Claude plugin's
+`plugin.json` with every release.
 
 The plugin manifests let people install every skill without the CLI:
 `npx skills add graphed-inc/marketing-skills`, `/plugin install
