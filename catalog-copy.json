@@ -169,5 +169,12 @@
     "detail": "Every target account, its sources and its CRM status.",
     "summary": "Deploys one shared database of your target accounts. Import your list, and it keeps every value with its source and date, hides customers and open deals using HubSpot, ranks the accounts to work now, and only buys missing data after you approve the cost. Your team's agents read it through a simple API.",
     "themes": ["Outbound", "Analytics"]
+  },
+  "creative-approval": {
+    "title": "Creative approval",
+    "outcome": "Get my ads approved before launch",
+    "detail": "Ask one question and launch what was chosen.",
+    "summary": "Turns finished ads into one clear question, collects the answer in Slack, email, or Verdo, and launches only the option a person chose. No answer means nothing launches.",
+    "themes": ["Ads"]
   }
 }

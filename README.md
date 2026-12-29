@@ -322,6 +322,7 @@ You can also call a skill directly. The name depends on how you installed it:
 - `ad-spy` - Competitor ad library and positioning gaps
 - `static-ads` - On-brand static Meta ads aimed at gaps in current ads
 - `ai-ad-studio` - Static ads with the product, background and every line of text as editable layers
+- `creative-approval` - One question to get ads approved, then launch only what was chosen
 
 ### Video
 - `ugc-video` - One script to one talking-head video ad
