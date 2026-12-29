@@ -142,7 +142,7 @@
     },
     {
       "name": "ad-spy",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "path": "skills/ad-spy",
       "summary": "Deploy a hosted ad spy app: daily Meta, Google and LinkedIn ad library pulls, creatives in project storage, Gemini transcripts and tags in Postgres, a screenshot and conversion grade of every landing page competitor ads point to, and a persona-matrix heat map of customer demand vs competitor ads",
       "thumbnails": {

@@ -25,7 +25,7 @@ export function startWorker(): void {
   setInterval(async () => {
     try {
       const m = await currentMarket();
-      if (m && m.status === "done" && !researching()) await tagAds(m.id);
+      if (m && m.status === "done" && !researching()) await tagAds(m.id, console.log);
     } catch (e) { console.error("map ads:", e.message); }
   }, 60_000).unref?.();
 }

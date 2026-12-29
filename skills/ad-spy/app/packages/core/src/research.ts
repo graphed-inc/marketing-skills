@@ -35,13 +35,48 @@ async function progress(id, patch) {
   return p;
 }
 
-async function chat(model, prompt, { json = true, maxTokens = 8000, temperature = 0.3 } = {}) {
+// The model answered, but the reply cannot be used: cut off at max_tokens, or not valid JSON.
+class BadReply extends Error {}
+// A call that fails after the model ran is still billed, so the error carries its credits.
+const billed = (error, credits) => Object.assign(error, { credits });
+
+async function chat(model, prompt, { json = true, maxTokens = 8000, temperature = 0.3, effort } = {}) {
   const res = await llm().chat.completions.create({
     model, messages: [{ role: "user", content: prompt }], temperature, max_tokens: maxTokens,
     ...(json ? { response_format: { type: "json_object" } } : {}),
+    ...(effort ? { reasoning: { effort } } : {}),
   });
-  const text = res.choices?.[0]?.message?.content || "";
-  return { out: json ? parseJson(text) : text, credits: usageCredits(res.usage) };
+  const choice = res.choices?.[0];
+  const credits = usageCredits(res.usage);
+  // A provider outage can come back as a 200 with no answer. That says nothing about the prompt, so it is not a BadReply.
+  if (!choice || choice.finish_reason === "error") throw billed(new Error(`model returned no answer: ${res.error?.message || choice?.error?.message || "unknown error"}`), credits);
+  if (choice.finish_reason === "length") throw billed(new BadReply(`model reply was cut off at ${maxTokens} tokens`), credits);
+  const text = choice.message?.content || "";
+  // The safety filter blocks the same content every time, so split to find it. Any other blank answer is an outage.
+  if (choice.finish_reason === "content_filter") throw billed(new BadReply("model reply was blocked by the content filter"), credits);
+  if (!text.trim()) throw billed(new Error("model returned an empty answer"), credits);
+  if (!json) return { out: text, credits };
+  try { return { out: parseJson(text), credits }; } catch (e) { throw billed(new BadReply(e.message), credits); }
+}
+
+// Reasoning tokens count against max_tokens, so tagging asks for little of it and leaves room for the JSON.
+const TAG_OPTS = { maxTokens: 16_000, temperature: 0.1, effort: "low" };
+
+// Ask about a batch and save the reply. A bad reply splits the batch in half, down to one item.
+// One item that still fails goes to `skip`: asking again would cost credits and fail the same way.
+// Any other error (network, no credits) goes to `fail`, and a later run picks those items up.
+async function askInHalves(marketId, batch, { label, log, ask, save, skip, fail }) {
+  let reply;
+  try { reply = await ask(batch); } catch (e) {
+    await addCredits(marketId, e.credits);
+    if (!(e instanceof BadReply)) { log(`${label}: ${e.message}`); return fail(batch); }
+    if (batch.length === 1) { log(`${label}: skipped ${batch[0].id}: ${e.message}`); return skip(batch[0]); }
+    log(`${label}: ${e.message}; splitting ${batch.length} items`);
+    const mid = Math.ceil(batch.length / 2);
+    for (const half of [batch.slice(0, mid), batch.slice(mid)]) await askInHalves(marketId, half, { label, log, ask, save, skip, fail });
+    return;
+  }
+  await save(batch, reply);
 }
 
 // ───────────────────────── 1. site ─────────────────────────
@@ -258,8 +293,7 @@ export async function tagVoices(marketId, log = () => {}) {
   for (let i = 0; i < todo.length; i += 20) batches.push(todo.slice(i, i + 20));
   let done = 0;
   let failed = 0;
-  await lanes(batches, 4, async (batch) => {
-    const { out, credits } = await chat(visionModel(), `Tag customer comments into a persona matrix.
+  const ask = (batch) => chat(visionModel(), `Tag customer comments into a persona matrix.
 ${mx.legend}
 
 For each comment decide: does it express a pain or a desired outcome from THEMES, said by (or about) one PERSONA?
@@ -270,8 +304,13 @@ For each comment decide: does it express a pain or a desired outcome from THEMES
 
 Return JSON {"tags":[{"c": <comment number>, "persona": "P#", "themes": [{"t": "T#", "intensity": 1-3}], "quote": "..."}]}
 Comments:
-${batch.map((v, i) => `#${i + 1} [${v.source}] ${v.t}`).join("\n\n")}`, { maxTokens: 6000, temperature: 0.1 }).catch((e) => { log(`tag voices: ${e.message}`); return { out: null, credits: 0 }; });
-    if (!out) { failed += 1; return; }
+${batch.map((v, i) => `#${i + 1} [${v.source}] ${v.t}`).join("\n\n")}`, TAG_OPTS);
+  const finish = async (batch) => {
+    await pool.query("UPDATE voices SET tagged = true WHERE id = ANY($1::bigint[])", [batch.map((v) => String(v.id))]);
+    done += batch.length;
+    await progress(marketId, { voices_tagged: done, voices_total: todo.length });
+  };
+  const save = async (batch, { out, credits }) => {
     for (const t of out.tags || []) {
       const v = batch[Number(t.c) - 1]; const pid = mx.pid(t.persona);
       if (!v || !pid) continue;
@@ -283,11 +322,12 @@ ${batch.map((v, i) => `#${i + 1} [${v.source}] ${v.t}`).join("\n\n")}`, { maxTok
           [v.id, pid, tid, Math.min(3, Math.max(1, Number(th.intensity) || 1)), t.quote ? String(t.quote).slice(0, 300) : null]);
       }
     }
-    await pool.query("UPDATE voices SET tagged = true WHERE id = ANY($1::bigint[])", [batch.map((v) => String(v.id))]);
     await addCredits(marketId, credits);
-    done += batch.length;
-    await progress(marketId, { voices_tagged: done, voices_total: todo.length });
-  });
+    await finish(batch);
+  };
+  await lanes(batches, 4, (batch) => askInHalves(marketId, batch, {
+    label: "tag voices", log, ask, save, skip: (v) => finish([v]), fail: () => { failed += 1; },
+  }));
   if (failed) throw new Error(`voice tagging failed for ${failed} batch${failed === 1 ? "" : "es"}`);
   const left = await one("SELECT count(*)::int n FROM voices WHERE market_id = $1 AND NOT tagged", [marketId]);
   if (left.n) throw new Error(`${left.n} comments are still untagged`);
@@ -309,21 +349,13 @@ export async function tagAds(marketId, log = () => {}) {
   const batches = [];
   for (let i = 0; i < todo.length; i += 10) batches.push(todo.slice(i, i + 10));
   let done = 0;
-  await lanes(batches, 4, async (batch) => {
-    const mine = [];
-    for (const ad of batch) {
-      const claimed = await one(
-        `INSERT INTO ad_mapped (market_id, ad_id, pending) VALUES ($1, $2, true)
-         ON CONFLICT (market_id, ad_id) DO NOTHING RETURNING ad_id`,
-        [marketId, ad.id]);
-      if (claimed) mine.push(ad);
-    }
-    if (!mine.length) return;
-    const release = async (ids) => {
-      if (!ids.length) return;
-      await pool.query("DELETE FROM ad_mapped WHERE market_id = $1 AND pending AND ad_id = ANY($2::bigint[])", [marketId, ids]);
-    };
-    const { out, credits } = await chat(visionModel(), `Map competitor ads into a persona matrix: which buyer does each ad speak to, and which pains / desired outcomes does its message use?
+  let failed = 0;
+  const release = async (ids) => {
+    if (!ids.length) return;
+    await pool.query("DELETE FROM ad_mapped WHERE market_id = $1 AND pending AND ad_id = ANY($2::bigint[])", [marketId, ids]);
+  };
+  const finish = (ad) => pool.query("UPDATE ad_mapped SET pending = false, mapped_at = now() WHERE market_id = $1 AND ad_id = $2", [marketId, ad.id]);
+  const ask = (mine) => chat(visionModel(), `Map competitor ads into a persona matrix: which buyer does each ad speak to, and which pains / desired outcomes does its message use?
 ${mx.legend}
 
 For each ad:
@@ -339,8 +371,8 @@ copy: ${a.body || ""}
 hook: ${a.hook || ""} | angle: ${a.angle || ""} | offer: ${a.offer || ""}
 summary: ${a.summary || ""} | audience: ${a.target_audience || ""}
 pains: ${(a.pain_points || []).join("; ")} | benefits: ${(a.benefits || []).join("; ")}
-spoken: ${a.transcript || ""}`).join("\n\n")}`, { maxTokens: 5000, temperature: 0.1 }).catch((e) => { log(`tag ads: ${e.message}`); return { out: null, credits: 0 }; });
-    if (!out) { await release(mine.map((ad) => ad.id)); return; }
+spoken: ${a.transcript || ""}`).join("\n\n")}`, TAG_OPTS);
+  const save = async (mine, { out, credits }) => {
     const seen = new Set();
     for (const r of out.ads || []) {
       const ad = mine[Number(r.a) - 1]; if (!ad) continue;
@@ -366,12 +398,28 @@ spoken: ${a.transcript || ""}`).join("\n\n")}`, { maxTokens: 5000, temperature: 
     await release(mine.filter((ad) => !seen.has(ad.id)).map((ad) => ad.id));
     for (const ad of mine) {
       if (!seen.has(ad.id)) continue;
-      await pool.query("UPDATE ad_mapped SET pending = false, mapped_at = now() WHERE market_id = $1 AND ad_id = $2", [marketId, ad.id]);
+      await finish(ad);
     }
     await addCredits(marketId, credits);
     done += seen.size;
     await progress(marketId, { ads_tagged: done, ads_total: todo.length });
+  };
+  await lanes(batches, 4, async (batch) => {
+    const mine = [];
+    for (const ad of batch) {
+      const claimed = await one(
+        `INSERT INTO ad_mapped (market_id, ad_id, pending) VALUES ($1, $2, true)
+         ON CONFLICT (market_id, ad_id) DO NOTHING RETURNING ad_id`,
+        [marketId, ad.id]);
+      if (claimed) mine.push(ad);
+    }
+    if (!mine.length) return;
+    await askInHalves(marketId, mine, {
+      label: "tag ads", log, ask, save, skip: finish,
+      fail: async (ads) => { failed += ads.length; await release(ads.map((ad) => ad.id)); },
+    });
   });
+  if (failed) log(`tag ads: ${failed} ads were not mapped; the next run tries them again`);
   return done;
 }
 

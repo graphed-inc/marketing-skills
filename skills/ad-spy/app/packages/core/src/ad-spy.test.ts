@@ -318,6 +318,75 @@ assert.equal(pageAdsRes.total, pd.adCount, "the drawer can page through every li
 const adWithPage = await (await handleApi("GET", new URL(`http://x/api/ads/${pageAdsRes.ads[0].id}`), {})).json();
 assert.equal(adWithPage.landingPageId, lp.id);
 
+// Tagging: a cut-off or broken reply splits the batch. Only an item that fails alone is skipped.
+const { tagVoices, tagAds } = await import("./research");
+const tm = await one("INSERT INTO markets (url, status, stage) VALUES ('https://split.test', 'running', 'tag_voices') RETURNING id");
+await pool.query("INSERT INTO personas (market_id, name, description, position) VALUES ($1, 'Buyer', 'd', 0)", [tm.id]);
+await pool.query("INSERT INTO themes (market_id, kind, name, description, position) VALUES ($1, 'pain', 'Slow', 'd', 0)", [tm.id]);
+for (let i = 0; i < 20; i++) await pool.query("INSERT INTO voices (market_id, source, url, text, hash) VALUES ($1, 'web', $2, $3, $2)", [tm.id, `https://v.test/${i}`, i === 7 ? "POISON" : `comment ${i}`]);
+const sizes = [];
+const tagLog = [];
+const fakeTagger = (handle) => setFakes({ llm: { chat: { completions: { create: async (body) => {
+  assert.equal(body.reasoning.effort, "low"); assert.equal(body.max_tokens, 16_000);
+  const count = (body.messages[0].content.match(/^#\d+ /gm) || []).length;
+  sizes.push(count);
+  return { usage: { cost: 0.01 }, choices: [handle(count, body.messages[0].content)] };
+} } } } });
+const voiceReply = (count) => JSON.stringify({ tags: Array.from({ length: count }, (_, i) => ({ c: i + 1, persona: "P1", themes: [{ t: "T1", intensity: 2 }], quote: "q" })) }, null, 2);
+// Over 5 comments: cut off. The poison comment: broken JSON at any size.
+fakeTagger((count, text) => {
+  const full = voiceReply(count);
+  if (count > 5) return { finish_reason: "length", message: { content: full.slice(0, full.length / 2) } };
+  if (text.includes("POISON")) return { finish_reason: "stop", message: { content: '{"tags":[{"c":1}' } };
+  return { finish_reason: "stop", message: { content: full } };
+});
+assert.equal(await tagVoices(tm.id, (m) => tagLog.push(m)), 20, "every comment is finished");
+assert.deepEqual(sizes.slice(0, 3), [20, 10, 5], "the batch halves after each bad reply");
+assert.equal((await one("SELECT count(*)::int n FROM voice_tags t JOIN voices v ON v.id = t.voice_id WHERE v.market_id = $1", [tm.id])).n, 19, "only the comment that fails alone has no tag");
+assert.equal((await one("SELECT count(*)::int n FROM voices WHERE market_id = $1 AND NOT tagged", [tm.id])).n, 0);
+assert.equal(tagLog.filter((m) => m.includes("skipped")).length, 1);
+assert.equal(Math.round((await one("SELECT credits FROM markets WHERE id = $1", [tm.id])).credits), sizes.length, "bad replies count toward credits");
+
+// No credits or a network error is not a bad reply: no split, and the comments stay for the next run.
+await pool.query("UPDATE voices SET tagged = false WHERE market_id = $1", [tm.id]);
+sizes.length = 0;
+fakeTagger(() => { throw new Error("402 out of credits"); });
+await assert.rejects(tagVoices(tm.id), /voice tagging failed for 1 batch$/);
+assert.deepEqual(sizes, [20]);
+for (const choice of [undefined, ...[null, "", " \n"].map((content) => ({ finish_reason: "stop", message: { content } }))]) {
+  sizes.length = 0;
+  const before = (await one("SELECT credits FROM markets WHERE id = $1", [tm.id])).credits;
+  fakeTagger(() => choice);
+  await assert.rejects(tagVoices(tm.id), /voice tagging failed for 1 batch$/);
+  assert.deepEqual(sizes, [20], "a 200 with no answer is an outage, not a bad reply");
+  assert.equal((await one("SELECT count(*)::int n FROM voices WHERE market_id = $1 AND NOT tagged", [tm.id])).n, 20, "the comments stay for the next run");
+  assert.equal(Math.round((await one("SELECT credits FROM markets WHERE id = $1", [tm.id])).credits - before), 1, "a billed call with no answer counts toward credits");
+}
+// A blocked comment is blocked every time: split to it, skip it, tag the rest.
+sizes.length = 0; tagLog.length = 0;
+fakeTagger((count, text) => text.includes("POISON") ? { finish_reason: "content_filter", message: { content: null } } : { finish_reason: "stop", message: { content: voiceReply(count) } });
+assert.equal(await tagVoices(tm.id, (m) => tagLog.push(m)), 20);
+assert.equal(tagLog.filter((m) => m.includes("skipped")).length, 1);
+
+// Ads follow the same path. A skipped ad is finished, so the worker does not pay for it every minute.
+const doneAds = (await one("SELECT count(*)::int n FROM ads WHERE analysis_status = 'done'")).n;
+const poisonAd = await one("SELECT id FROM ads WHERE analysis_status = 'done' ORDER BY id LIMIT 1");
+await pool.query("UPDATE ads SET headline = 'POISON' WHERE id = $1", [poisonAd.id]);
+const mapped = async (pending) => (await one("SELECT count(*)::int n FROM ad_mapped WHERE market_id = $1 AND pending = $2", [tm.id, pending])).n;
+tagLog.length = 0;
+fakeTagger(() => { throw new Error("402 out of credits"); });
+assert.equal(await tagAds(tm.id, (m) => tagLog.push(m)), 0);
+assert.ok(tagLog.some((m) => m.includes(`${doneAds} ads were not mapped`)), "failed ads are reported");
+assert.equal((await mapped(true)) + (await mapped(false)), 0, "failed ads are released for the next run");
+fakeTagger((count, text) => {
+  const full = JSON.stringify({ ads: Array.from({ length: count }, (_, i) => ({ a: i + 1, cells: [{ p: "P1", t: "T1", s: 2 }], reason: "r" })) });
+  return text.includes("POISON") ? { finish_reason: "length", message: { content: full.slice(0, 30) } } : { finish_reason: "stop", message: { content: full } };
+});
+assert.equal(await tagAds(tm.id), doneAds - 1);
+assert.equal(await mapped(false), doneAds); assert.equal(await mapped(true), 0);
+sizes.length = 0;
+assert.equal(await tagAds(tm.id), 0); assert.equal(sizes.length, 0, "nothing is asked again");
+
 cdn.close();
 console.log("ALL TESTS PASS");
 process.exit(0);
