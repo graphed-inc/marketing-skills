@@ -189,7 +189,7 @@ export function Pages({
   const busy = Boolean(data && (data.stats.queued || data.running || data.report?.status === "running"));
   useEffect(() => {
     if (paused) return;
-    const timer = setInterval(() => { load().catch(() => {}); }, busy ? 6000 : 30000);
+    const timer = setInterval(() => { if (!document.hidden) load().catch(() => {}); }, busy ? 6000 : 30000);
     return () => clearInterval(timer);
   }, [busy, paused, load]);
 
@@ -300,13 +300,23 @@ export function PageDrawer({
   // Load the page, and again every 6 s while it is queued or being read.
   useEffect(() => {
     let live = true;
-    api<LandingDetail>(`/api/pages/${id}`).then((next) => { if (live) setPage(next); }).catch((error: Error) => onToast(error.message));
+    api<LandingDetail>(`/api/pages/${id}`).then((next) => { if (live) setPage(next); }).catch((error: Error) => {
+      if (!live) return;
+      onToast(error.message);
+      setPage((page) => page && { ...page }); // a new object sets the next refresh
+    });
     return () => { live = false; };
   }, [id, version, onToast]);
   const pending = page?.status === "queued" || page?.status === "running";
   useEffect(() => {
     if (!pending) return;
-    const timer = setTimeout(() => setVersion((n) => n + 1), 6000);
+    // One request at a time: the next one is set when this one updates `page`.
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      if (document.hidden) timer = setTimeout(tick, 6000);
+      else setVersion((n) => n + 1);
+    };
+    timer = setTimeout(tick, 6000);
     return () => clearTimeout(timer);
   }, [pending, page]);
 

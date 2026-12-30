@@ -10,6 +10,7 @@ import { q, one, pool } from "./db/sql";
 import { get, put, urlFor } from "./storage";
 import { tool, llm, visionModel, writerModel, usageCredits, lanes } from "./tools";
 import { parseJson } from "./analyze";
+import { startLoop, wake } from "./loop";
 
 export const PAGE_TYPES = ["homepage", "product page", "feature page", "solution page", "dedicated landing page", "pricing page",
   "demo request", "free trial signup", "webinar or event", "gated content", "blog or article", "comparison page", "app store", "careers page", "broken or 404", "other"];
@@ -55,7 +56,7 @@ export const pageDomain = (url) => new URL(url).hostname;
 // ───────────── sync: ads → pages ─────────────
 
 // Link every ad with a usable link_url to its landing page row (new rows start queued).
-// Cheap (DB only), so the worker runs it every minute. Returns new page count.
+// DB only. The worker runs it when ads are saved. Returns new page count.
 export async function syncPages({ log = () => {} } = {}) {
   // Pages saved under an older normalization: rename, or fold into the page they duplicate.
   for (const p of await q("SELECT id, brand_id, url FROM landing_pages ORDER BY id")) {
@@ -274,8 +275,11 @@ export async function drainPages({ log = () => {}, limit = Infinity, lanes: n = 
 
 // Never a page that is running now: a second lane would claim it and pay for it twice. A run
 // that stopped (no heartbeat for 5 minutes) is picked up again by claim().
-export const requeuePages = (where = "status = 'error'", params = []) =>
-  q(`UPDATE landing_pages SET status = 'queued', error = NULL WHERE (${where}) AND status <> 'running' RETURNING id`, params);
+export async function requeuePages(where = "status = 'error'", params = []) {
+  const rows = await q(`UPDATE landing_pages SET status = 'queued', error = NULL WHERE (${where}) AND status <> 'running' RETURNING id`, params);
+  if (rows.length) wake();
+  return rows;
+}
 
 // ───────────── market takeaways ─────────────
 
@@ -364,9 +368,8 @@ export const pagesBusy = () => busy;
 
 // Background loop in the web service: link new ads to pages, analyze queued pages, and write the
 // first report once the first batch is done (later reports only when someone asks).
-export function startPages({ log = console.log, every = 30_000 } = {}) {
-  const tick = async () => {
-    if (busy) return;
+export function startPages({ log = console.log, gapMs = 30_000, idleMs, delayMs = 5000 } = {}) {
+  return startLoop(async () => {
     busy = true;
     try {
       await failStaleReports();
@@ -377,10 +380,9 @@ export function startPages({ log = console.log, every = 30_000 } = {}) {
             (SELECT count(*) FROM landing_pages WHERE status IN ('queued','running'))::int left, (SELECT count(*) FROM lp_reports)::int reports`);
         if (st.done && !st.left && !st.reports) await writeReport({ log });
       }
-    } catch (e) { log(`landing pages: ${e.message}`); } finally { busy = false; }
-  };
-  setInterval(tick, every).unref?.();
-  setTimeout(tick, 5000).unref?.();
+      return n > 0;
+    } finally { busy = false; }
+  }, { gapMs, idleMs, delayMs, onError: (e) => log(`landing pages: ${e.message}`) });
 }
 
 // ───────────── API shaping ─────────────

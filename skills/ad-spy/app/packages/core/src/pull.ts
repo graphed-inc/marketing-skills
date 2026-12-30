@@ -5,6 +5,7 @@ import { q, one, pool } from "./db/sql";
 import { PLATFORMS, normalizeFacebook, normalizeGoogle, normalizeLinkedin } from "./sources";
 import { copyUrl, makeThumb, inputFor, get } from "./storage";
 import { lanes } from "./tools";
+import { wake } from "./loop";
 
 const GEMINI_INLINE_MAX = 14 * 1024 * 1024; // base64 grows ×1.33; Gemini (AI Studio) caps a request at 20 MB
 
@@ -119,6 +120,7 @@ async function pullPlatform(brand, platform, p, log) {
           ad.headline, ad.body, ad.cta, ad.link_url, ad.landing_domain, ad.placements, ad.impressions, ad.variants,
           JSON.stringify(stored.media), ad.youtube_url, JSON.stringify(raw)]);
       added += r.rows.length;
+      if (r.rows.length) wake();
     });
 
     // Old creatives retry after today's ads are saved. A hung CDN must not use up the daily job.
@@ -183,6 +185,7 @@ async function writeMedia(row, source, raw, { timeoutMs } = {}) {
     `UPDATE ads SET media = $2, raw = $3, analysis_status = CASE WHEN analysis_status = 'running' THEN 'running' ELSE 'queued' END,
        analysis_error = NULL WHERE id = $1`,
     [row.id, JSON.stringify(next.media), JSON.stringify(nextRaw)]);
+  wake();
 }
 
 // Known ads only refresh status, unless their creatives never landed in storage.

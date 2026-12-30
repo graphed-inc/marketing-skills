@@ -264,6 +264,7 @@ export function CellDrawer({
     if (!running) return;
     let live = true;
     const timer = setInterval(async () => {
+      if (document.hidden) return;
       const next = await api<Brief>(`/api/briefs/${running.id}`).catch(() => null);
       if (!live || !next || next.status === "running") return;
       setData((current) => current && { ...current, briefs: current.briefs.map((brief) => brief.id === next.id ? next : brief) });

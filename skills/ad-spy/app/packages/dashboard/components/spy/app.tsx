@@ -121,6 +121,7 @@ export function SpyApp() {
 
   useEffect(() => {
     const timer = setInterval(async () => {
+      if (document.hidden) return; // a tab nobody is looking at
       const next = await loadState().catch(() => null);
       if (!next) return;
       const market = next.market;

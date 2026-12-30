@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { q, one, pool, withTx } from "./db/sql";
 import { tool, llm, lanes, usageCredits, TOOL_RATE, writerModel, visionModel } from "./tools";
 import { parseJson } from "./analyze";
+import { wake } from "./loop";
 
 const SC = "scrapecreators:v1";
 const EXA_RATE = 0.805;
@@ -471,6 +472,7 @@ export async function runMarket(id, { log = console.log, from } = {}) {
     }
     await pool.query("UPDATE markets SET status = 'done', finished_at = now() WHERE id = $1", [id]);
     log(`market ${id}: done`);
+    wake(); // ads analyzed during the run still need mapping
   } catch (e) {
     await pool.query("UPDATE markets SET status = 'error', error = $2 WHERE id = $1", [id, String(e.message || e).slice(0, 500)]);
     log(`market ${id}: ERROR ${e.message}`);

@@ -387,6 +387,77 @@ assert.equal(await mapped(false), doneAds); assert.equal(await mapped(true), 0);
 sizes.length = 0;
 assert.equal(await tagAds(tm.id), 0); assert.equal(sizes.length, 0, "nothing is asked again");
 
+// Background loops: quiet when idle, prompt when woken.
+const { startLoop, wake } = await import("./loop");
+const { startAnalysis, requeue } = await import("./analyze");
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const until = async (check, label, ms = 3000) => {
+  for (const end = Date.now() + ms; Date.now() < end; await pause(5)) if (await check()) return;
+  assert.fail(`timed out: ${label}`);
+};
+const onError = (e) => { throw e; };
+{
+  let runs = 0; let more = false; let gate = null;
+  const stop = startLoop(async () => { runs++; if (gate) await gate; return more; }, { gapMs: 60, idleMs: 60_000, onError });
+  await until(() => runs === 1, "first run");
+  await pause(200);
+  assert.equal(runs, 1, "an idle loop does not run again after gapMs");
+  // The API and the worker can load separate copies of loop.ts.
+  const copy = await import("./loop.ts?copy");
+  assert.notEqual(copy.wake, wake, "a second module copy");
+  copy.wake(); copy.wake(); copy.wake();
+  await until(() => runs === 2, "wake from another module copy");
+  await pause(200);
+  assert.equal(runs, 2, "several wakes make one run");
+  let open; gate = new Promise((resolve) => { open = resolve; });
+  wake();
+  await until(() => runs === 3, "third run");
+  wake(); // while it is running
+  gate = null; open();
+  await until(() => runs === 4, "a wake during a run is not lost");
+  more = true; wake();
+  await until(() => runs >= 7, "keeps going while there is more work");
+  stop(); await pause(80);
+  const after = runs; wake(); await pause(150);
+  assert.equal(runs, after, "a stopped loop ignores wakes");
+}
+{
+  let runs = 0;
+  const stop = startLoop(async () => { runs++; return false; }, { gapMs: 10, idleMs: 50, onError });
+  await until(() => runs >= 3, "idle check still runs without a wake");
+  stop();
+}
+{
+  let runs = 0; const errors = [];
+  const stop = startLoop(async () => { runs++; throw new Error("db down"); }, { gapMs: 10, idleMs: 20, onError: (e) => errors.push(e.message) });
+  await until(() => errors.length === 1, "error reported");
+  await pause(100);
+  assert.equal(runs, 1, "a failing loop backs off");
+  wake();
+  await until(() => runs === 2, "and still answers a wake");
+  stop();
+}
+{
+  // The real analysis loop: a requeued ad starts long before the idle check.
+  const ad = await one("SELECT id FROM ads WHERE headline IS DISTINCT FROM 'POISON' ORDER BY id LIMIT 1");
+  const status = async () => (await one("SELECT analysis_status s FROM ads WHERE id = $1", [ad.id])).s;
+  setFakes({ llm: { chat: { completions: { create: async () => ({ usage: { cost: 0.004 }, choices: [{ message: { content: JSON.stringify({ summary: "again" }) } }] }) } } } });
+  await pool.query("UPDATE ads SET analysis_status = 'done' WHERE analysis_status <> 'done'");
+  const stop = startAnalysis({ log: () => {}, gapMs: 20, idleMs: 60_000 });
+  await pause(150);
+  await pool.query("UPDATE ads SET analysis_status = 'queued' WHERE id = $1", [ad.id]);
+  await pause(150);
+  assert.equal(await status(), "queued", "nothing polls between idle checks");
+  assert.equal((await requeue("id = $1", [ad.id])).length, 1);
+  await until(async () => (await status()) === "done", "requeue wakes the analysis loop");
+  stop();
+  // A run cut off by a restart is found by the idle check.
+  await pool.query("UPDATE ads SET analysis_status = 'running', heartbeat_at = now() - interval '11 minutes' WHERE id = $1", [ad.id]);
+  const stopIdle = startAnalysis({ log: () => {}, gapMs: 20, idleMs: 50 });
+  await until(async () => (await status()) === "done", "stale run is picked up");
+  stopIdle();
+}
+
 cdn.close();
 console.log("ALL TESTS PASS");
 process.exit(0);

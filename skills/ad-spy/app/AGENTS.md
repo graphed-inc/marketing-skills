@@ -40,6 +40,9 @@ One npm workspace (`packages/*`).
   `components/spy`. `app/api/[...path]/route.ts` and `app/m/[...key]/route.ts` call `handleApi`.
 - The worker (analysis queue, landing pages, research resume, ad mapping) starts inside the Next server
   (`packages/dashboard/boot.ts`). The `daily-pull` cron runs `node cli.mjs daily`.
+- The worker does not poll every few seconds. `loop.ts` runs each loop when `wake()` is called, and
+  every 5 minutes for work queued by another process (the CLI, the cron job). Code in the web app
+  that queues work must call `wake()` after saving it.
 
 ## UI
 

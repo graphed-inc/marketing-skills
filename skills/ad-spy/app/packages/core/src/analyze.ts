@@ -5,6 +5,7 @@
 import { q, one, pool } from "./db/sql";
 import { get } from "./storage";
 import { llm, visionModel, usageCredits, lanes } from "./tools";
+import { startLoop, wake } from "./loop";
 
 export const HOOK_TYPES = ["question", "bold claim", "problem callout", "statistic", "testimonial", "demo", "curiosity", "offer", "pattern interrupt", "social proof", "other"];
 export const STYLES = ["ugc talking head", "founder to camera", "testimonial", "product demo", "screen recording", "motion graphics", "animation", "static product", "lifestyle photo", "meme", "text graphic", "comparison", "before after", "podcast clip", "carousel", "other"];
@@ -103,12 +104,14 @@ export async function saveAnalysis(id, j, credits) {
       arr(j.tags).map((t) => t.toLowerCase()), str(j.language), Number(j.duration_seconds) || null, str(j.cta), credits]);
 }
 
+const CLAIMABLE = `analysis_status = 'queued'
+                 OR (analysis_status = 'running' AND heartbeat_at < now() - interval '10 minutes')`;
+
 // Claim queued ads one at a time (safe with several workers) and analyze them.
 async function claim() {
   return one(
     `UPDATE ads SET analysis_status = 'running', heartbeat_at = now()
-     WHERE id = (SELECT id FROM ads WHERE analysis_status = 'queued'
-                 OR (analysis_status = 'running' AND heartbeat_at < now() - interval '10 minutes')
+     WHERE id = (SELECT id FROM ads WHERE ${CLAIMABLE}
                  ORDER BY first_seen_at DESC, id DESC LIMIT 1 FOR UPDATE SKIP LOCKED)
      RETURNING *`);
 }
@@ -149,17 +152,22 @@ export async function drain({ lanes: n = 4, log = () => {}, limit = Infinity } =
   return done;
 }
 
-// Background loop in the web service.
-export function startAnalysis({ log = console.log, every = 5000 } = {}) {
-  let busy = false;
-  const tick = async () => {
-    if (busy) return;
-    busy = true;
-    try { await drain({ log }); } catch (e) { log(`worker: ${e.message}`); } finally { busy = false; }
-  };
-  setInterval(tick, every).unref?.();
-  tick();
+let analyzing = false;
+export const analysisBusy = () => analyzing;
+
+// Background loop in the web service. One cheap look first: a drain opens several connections.
+export function startAnalysis({ log = console.log, gapMs = 5000, idleMs } = {}) {
+  return startLoop(async () => {
+    if (!(await one(`SELECT id FROM ads WHERE ${CLAIMABLE} LIMIT 1`))) return false;
+    analyzing = true;
+    try { await drain({ log }); } finally { analyzing = false; }
+    wake(); // the new results are ready to map
+    return true;
+  }, { gapMs, idleMs, onError: (e) => log(`worker: ${e.message}`) });
 }
 
-export const requeue = (where = "analysis_status = 'error'", params = []) =>
-  q(`UPDATE ads SET analysis_status = 'queued', analysis_error = NULL WHERE ${where} RETURNING id`, params);
+export async function requeue(where = "analysis_status = 'error'", params = []) {
+  const rows = await q(`UPDATE ads SET analysis_status = 'queued', analysis_error = NULL WHERE ${where} RETURNING id`, params);
+  if (rows.length) wake();
+  return rows;
+}

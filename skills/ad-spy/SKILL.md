@@ -141,7 +141,8 @@ $E node cli.mjs pull <brand id|name>
 Leave out a platform the brand does not advertise on. `--google-id <AR…>` takes an advertiser
 id instead of a domain. `pull` lists the ads, stores the media and a grid thumbnail, and analyzes every new ad
 before it returns. The web worker then links each ad to its landing page and analyzes new
-pages, 4 at a time (≈2-3 minutes each, most of it the screenshot). The web worker also analyzes anything still queued. Raise the cap
+pages, 4 at a time (≈2-3 minutes each, most of it the screenshot). The web worker also analyzes anything still queued.
+Work started in the app begins within seconds; work queued from the terminal can wait up to 5 minutes. Raise the cap
 (`max_ads`, per platform per pull; default 150) only after the user agrees.
 
 ### Positioning gaps
