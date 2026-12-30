@@ -11,8 +11,10 @@ export type BlockReason =
   | "invalid_scope"
   | "blocks_target_keyword"
   | "last_winners_group"
+  | "not_in_campaign"
   | "budget_cap"
   | "budget_step"
+  | "budget_increase"
   | "ads_credentials_missing"
   | "warehouse_stale"
   | "below_threshold"
@@ -79,6 +81,15 @@ export function budgetCapExceeded(
   cap: number,
 ): boolean {
   return testingDaily + winnersDaily + brandDaily > cap + 1e-6;
+}
+
+/** The pair may shift money between campaigns, never add to the total. */
+export function budgetIncreaseExceeded(
+  currentTotal: number,
+  nextTotal: number,
+): boolean {
+  // Half a cent of slack, so rounding a split to cents is not an increase.
+  return nextTotal > currentTotal + 0.005;
 }
 
 export function promoteLoopBlock(

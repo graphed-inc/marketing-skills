@@ -392,9 +392,8 @@ npm run build
   `ad_group_history`, `*_stats`). Missing Fivetran tables must not
   throw — those queries return empty rows. Campaign negatives fall
   back to Ads `googleAds:search` only when `campaign_criterion_history`
-  is missing (a synced empty table is trusted). Daily budgets fill any
-  campaign id the warehouse omitted from Ads (REST v25, service-account
-  only). Mutates use the same client (`validateOnly`
+  is missing (a synced empty table is trusted). Daily budgets are
+  always read live from Ads (REST v25, service-account only). Mutates use the same client (`validateOnly`
   until `writes.enabled`). Write tools also refuse when warehouse lag
   is over 12 hours (same bar as the Overview banner).
 - Mastra + `@ai-sdk/openai` must use `.chat(model)` against Graphed Tools

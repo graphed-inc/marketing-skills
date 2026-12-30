@@ -5,7 +5,10 @@ import { withWarehouseQuery } from "./warehouse";
 import { parseBlockedTerms } from "./brand-guard";
 import {
   RSA_MAX_HEADLINES,
+  addNegative,
+  pauseAdGroup,
   promoteSearchTerm,
+  rebalanceBudgets,
   rsaHeadlineAssets,
 } from "./writes";
 
@@ -248,5 +251,123 @@ describe("promoteSearchTerm brand guard", () => {
     );
     assert.equal(result.ok, false);
     assert.equal(result.blocked, "blocked_terms_invalid");
+  });
+});
+
+/** Winners (campaign 2) has ad groups 20 and 21. Only 20 has a keyword. */
+async function winnersWarehouse(query: string) {
+  if (query.includes("c.negative = 0")) {
+    return {
+      columns: [],
+      results: [
+        { ad_group_id: "20", ad_group_name: "A", term: "ai analytics" },
+      ],
+    };
+  }
+  if (query.includes("upper(status) = 'ENABLED'")) {
+    assert.ok(query.includes("toString(campaign_id) = '2'"));
+    return {
+      columns: [],
+      results: [
+        { ad_group_id: "20", status: "ENABLED" },
+        { ad_group_id: "21", status: "ENABLED" },
+      ],
+    };
+  }
+  return { columns: [], results: [] };
+}
+
+function fakeAds(budgets: Record<string, number> = {}) {
+  const mutations: unknown[][] = [];
+  return {
+    mutations,
+    search: async <T>(): Promise<T[]> =>
+      Object.entries(budgets).map(([id, daily]) => ({
+        campaign: { id },
+        campaignBudget: {
+          resourceName: `customers/8751573727/campaignBudgets/${id}`,
+          amountMicros: String(daily * 1_000_000),
+        },
+      })) as T[],
+    mutate: async (operations: unknown[]) => {
+      mutations.push(operations);
+      return { resourceNames: ["x"] };
+    },
+  };
+}
+
+describe("pauseAdGroup", () => {
+  it("refuses an ad group outside Winners before mutate", async () => {
+    const ads = fakeAds();
+    const result = await withWarehouseQuery(winnersWarehouse, () =>
+      pauseAdGroup(ads, sampleClient(), { adGroupId: "999", dryRun: false }),
+    );
+    assert.equal(result.blocked, "not_in_campaign");
+    assert.equal(ads.mutations.length, 0);
+  });
+
+  it("pauses an enabled Winners ad group", async () => {
+    const ads = fakeAds();
+    const result = await withWarehouseQuery(winnersWarehouse, () =>
+      pauseAdGroup(ads, sampleClient(), { adGroupId: "20", dryRun: false }),
+    );
+    assert.equal(result.applied, true);
+    assert.equal(ads.mutations.length, 1);
+  });
+});
+
+describe("addNegative on Winners", () => {
+  const add = (adGroupId: string, matchType: "EXACT" | "PHRASE") => {
+    const ads = fakeAds();
+    return withWarehouseQuery(winnersWarehouse, () =>
+      addNegative(ads, sampleClient(), {
+        campaign: "winners",
+        scope: "ad_group",
+        adGroupId,
+        term: "free template",
+        matchType,
+        dryRun: false,
+      }),
+    ).then((result) => ({ result, mutations: ads.mutations.length }));
+  };
+
+  it("refuses an ad group outside Winners", async () => {
+    const { result, mutations } = await add("999", "EXACT");
+    assert.equal(result.blocked, "not_in_campaign");
+    assert.equal(mutations, 0);
+  });
+
+  it("refuses PHRASE", async () => {
+    const { result, mutations } = await add("20", "PHRASE");
+    assert.equal(result.blocked, "invalid_scope");
+    assert.equal(mutations, 0);
+  });
+
+  it("accepts EXACT, with or without keywords in the group", async () => {
+    assert.equal((await add("20", "EXACT")).result.applied, true);
+    assert.equal((await add("21", "EXACT")).result.applied, true);
+  });
+});
+
+describe("rebalanceBudgets", () => {
+  const rebalance = async (testingDaily: number, winnersDaily: number) => {
+    const ads = fakeAds({ "1": 100, "2": 400, "3": 50 });
+    const result = await rebalanceBudgets(ads, sampleClient(), {
+      testingDaily,
+      winnersDaily,
+      dryRun: false,
+    });
+    return { result, mutations: ads.mutations.length };
+  };
+
+  it("refuses to raise the combined total, even under the cap", async () => {
+    const { result, mutations } = await rebalance(105, 420);
+    assert.equal(result.blocked, "budget_increase");
+    assert.equal(mutations, 0);
+  });
+
+  it("moves money between campaigns and allows cuts", async () => {
+    assert.equal((await rebalance(90, 410)).result.applied, true);
+    assert.equal((await rebalance(95, 380)).result.applied, true);
   });
 });

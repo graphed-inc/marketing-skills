@@ -41,7 +41,7 @@ for this skill". Below, `<skill-dir>` means that path.
 ## Before you start
 
 1. If `graphed` is not on PATH, stop and ask the user to install it (`npm i -g @graphed-inc/cli`)
-   and run `graphed login`. Node 20+ must be on PATH.
+   and run `graphed login`. Node 22+ must be on PATH.
 2. Ask which Graphed account to deploy to (`graphed --format json accounts list`). Ask for a
    project slug. The default is `post-engagers`. Check that the slug is free with
    `graphed --format json projects list --account <account_id>`.

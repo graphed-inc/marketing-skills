@@ -22,7 +22,7 @@
     },
     {
       "name": "google-ads",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "path": "skills/google-ads",
       "summary": "Google Ads agent: daily Testing → Winners loop, locked Mastra tools, KPI + sessions dashboard",
       "thumbnails": {

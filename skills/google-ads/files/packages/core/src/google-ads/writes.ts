@@ -10,6 +10,7 @@ import {
   addNegativeScopeError,
   blocksTargetKeyword,
   budgetCapExceeded,
+  budgetIncreaseExceeded,
   budgetStepExceeded,
   promoteLoopBlock,
   refuse,
@@ -92,10 +93,28 @@ export async function addNegative(
     if (!input.adGroupId) {
       return refuse("invalid_scope", input.dryRun, "adGroupId required");
     }
+    if (input.matchType !== "EXACT") {
+      return refuse(
+        "invalid_scope",
+        input.dryRun,
+        "Winners negatives must be EXACT",
+      );
+    }
     const keywords = await listKeywords(client, "winners", "positives", ads);
     const targets = keywords.positives.filter(
       (row) => row.adGroupId === input.adGroupId,
     );
+    if (targets.length === 0) {
+      // No keywords found for this id: it is only safe if it is a Winners group.
+      const enabled = await listEnabledAdGroups(client, campaign);
+      if (!enabled.some((row) => row.adGroupId === input.adGroupId)) {
+        return refuse(
+          "not_in_campaign",
+          input.dryRun,
+          `ad group ${input.adGroupId} is not in Winners`,
+        );
+      }
+    }
     if (targets.some((row) => blocksTargetKeyword(input.term, row.term))) {
       return refuse("blocks_target_keyword", input.dryRun);
     }
@@ -387,7 +406,16 @@ export async function pauseAdGroup(
   const winners = campaignId(client, "winners");
   if (!winners) return refuse("campaigns_not_configured", input.dryRun);
 
+  // Without this check a wrong id could pause an ad group in any campaign,
+  // Brand included.
   const enabled = await listEnabledAdGroups(client, winners);
+  if (!enabled.some((row) => row.adGroupId === input.adGroupId)) {
+    return refuse(
+      "not_in_campaign",
+      input.dryRun,
+      `ad group ${input.adGroupId} is not an enabled Winners ad group`,
+    );
+  }
   if (enabled.length <= 1) return refuse("last_winners_group", input.dryRun);
 
   const customer = cid(client);
@@ -426,7 +454,6 @@ export async function rebalanceBudgets(
 
   const brand = campaignId(client, "brand");
   const rows = await listCampaignBudgets(
-    client,
     [testing, winners, ...(brand ? [brand] : [])],
     ads,
   );
@@ -435,6 +462,31 @@ export async function rebalanceBudgets(
     rows.find((item) => item.campaignId === id)?.daily ?? 0;
   const brandDaily = brand ? current(brand) : 0;
 
+  const resource = (id: string) =>
+    rows.find((item) => item.campaignId === id)?.resourceName;
+
+  const testingBudget = resource(testing);
+  const winnersBudget = resource(winners);
+  if (!testingBudget || !winnersBudget) {
+    return refuse(
+      "invalid_scope",
+      input.dryRun,
+      "could not resolve campaign budgets",
+    );
+  }
+
+  if (
+    budgetIncreaseExceeded(
+      current(testing) + current(winners),
+      input.testingDaily + input.winnersDaily,
+    )
+  ) {
+    return refuse(
+      "budget_increase",
+      input.dryRun,
+      "the combined daily budget cannot be raised",
+    );
+  }
   if (
     budgetCapExceeded(
       input.testingDaily,
@@ -458,19 +510,6 @@ export async function rebalanceBudgets(
     )
   ) {
     return refuse("budget_step", input.dryRun);
-  }
-
-  const resource = (id: string) =>
-    rows.find((item) => item.campaignId === id)?.resourceName;
-
-  const testingBudget = resource(testing);
-  const winnersBudget = resource(winners);
-  if (!testingBudget || !winnersBudget) {
-    return refuse(
-      "invalid_scope",
-      input.dryRun,
-      "could not resolve campaign budgets",
-    );
   }
 
   const result = await ads.mutate(

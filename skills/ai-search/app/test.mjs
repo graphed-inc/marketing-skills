@@ -314,14 +314,16 @@ ok((await scheduled()).length === 0, "schedule does not double-queue");
   ok(iss.some((t) => /Sitemap URL answers 404/.test(t)) && iss.some((t) => /Noindex page in the sitemap/.test(t)) && iss.some((t) => /AI cites a dead page/.test(t)), "site check: 404 + noindex in sitemap, dead page that AI cites");
   ok(chk.data.pricing && chk.data.pricing.prices.includes("$99/month"), "site check: prices read from the raw pricing HTML");
   ok(sr2.plan && sr2.plan.found > 0, `site check rebuilds the plan (${sr2.plan.found} tasks)`);
-  // Bot logs: combined, JSON (Cloudflare), CSV.
+  // Bot logs: combined, JSON (Cloudflare), CSV. Dated from today: the report reads the last 30 days.
+  const ago = (daysAgo) => new Date(Date.now() - daysAgo * 864e5);
+  const clf = ago(2).toUTCString().slice(5, 16).replace(/ /g, "/"); // 28/Nov/2026
   const lg = await L.ingest(b.id, [
-    '1.2.3.4 - - [28/Nov/2026:10:00:00 +0000] "GET /pricing HTTP/1.1" 200 512 "-" "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"',
-    '1.2.3.4 - - [28/Nov/2026:10:01:00 +0000] "GET /docs HTTP/1.1" 403 12 "-" "Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)"',
-    '1.2.3.4 - - [28/Nov/2026:10:01:00 +0000] "GET / HTTP/1.1" 200 12 "-" "Mozilla/5.0 Chrome/131"',
-    JSON.stringify({ ClientRequestUserAgent: "Mozilla/5.0 (compatible; PerplexityBot/1.0)", ClientRequestPath: "/blog/x?y=1", EdgeResponseStatus: 200, EdgeStartTimestamp: 1795824000000000000 }),
+    `1.2.3.4 - - [${clf}:10:00:00 +0000] "GET /pricing HTTP/1.1" 200 512 "-" "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"`,
+    `1.2.3.4 - - [${clf}:10:01:00 +0000] "GET /docs HTTP/1.1" 403 12 "-" "Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)"`,
+    `1.2.3.4 - - [${clf}:10:01:00 +0000] "GET / HTTP/1.1" 200 12 "-" "Mozilla/5.0 Chrome/131"`,
+    JSON.stringify({ ClientRequestUserAgent: "Mozilla/5.0 (compatible; PerplexityBot/1.0)", ClientRequestPath: "/blog/x?y=1", EdgeResponseStatus: 200, EdgeStartTimestamp: ago(2).getTime() * 1e6 }),
   ].join("\n"));
-  const lg2 = await L.ingest(b.id, "timestamp,path,status,user_agent\n2026-11-27T00:00:00Z,/docs,403,ClaudeBot/1.0\n");
+  const lg2 = await L.ingest(b.id, `timestamp,path,status,user_agent\n${ago(3).toISOString()},/docs,403,ClaudeBot/1.0\n`);
   ok(L.parseLine("EdgeStartTimestamp,ClientRequestPath,EdgeResponseStatus,ClientRequestUserAgent".toLowerCase() ? "1795824000000000000,/x,200,GPTBot/1.1" : "", ["edgestarttimestamp", "clientrequestpath", "edgeresponsestatus", "clientrequestuseragent"]).day === "2026-11-28", "CSV logs: a numeric timestamp in a string (Cloudflare) gets its real date");
   ok(lg.bots === 3 && lg2.bots === 1 && L.botOf("Claude-User/1.0") === "Claude-User" && L.botOf("Mozilla/5.0 Chrome") === null, "logs: combined + JSON + CSV parsed, humans dropped, specific bot names first");
   const br2 = await L.botReport(b, { days: 30 });

@@ -249,7 +249,7 @@ export function createAdsTools(ctx: AgentRunContext) {
     pause_ad_group: createTool({
       id: "pause_ad_group",
       description:
-        "Pause a Winners ad group. Refuses the last enabled Winners group.",
+        "Pause a Winners ad group. Refuses an ad group outside Winners, and the last enabled Winners group.",
       inputSchema: z.object({
         campaign: z.literal("winners"),
         adGroupId: z.string(),
@@ -275,7 +275,7 @@ export function createAdsTools(ctx: AgentRunContext) {
     rebalance_budgets: createTool({
       id: "rebalance_budgets",
       description:
-        "Set Testing and Winners daily budgets in dollars. Will not raise the combined cap or move a campaign more than max_daily_shift_pct.",
+        "Set Testing and Winners daily budgets in dollars. Refuses any change that raises the combined total, goes over the cap, or moves a campaign more than max_daily_shift_pct.",
       inputSchema: z.object({
         testingDaily: z.number().nonnegative(),
         winnersDaily: z.number().nonnegative(),

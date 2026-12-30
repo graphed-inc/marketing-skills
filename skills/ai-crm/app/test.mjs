@@ -280,8 +280,11 @@ const mid = await act("status", {}, ctx);
 ok(mid.sample && mid.counts.open_deals >= 8, "sample data loads", JSON.stringify(mid.counts));
 const sb = await act("get_brief", {}, ctx);
 ok(sb.live.your3.length === 3 && new Set(sb.live.your3.map((t) => t.kind)).size >= 2, "Your 3 has three items of different kinds", sb.live.your3.map((t) => t.kind).join(","));
-await act("set_budget", { monthly_usd: 20 }, ctx);
+// The daily share grows as the month runs out. Book spend that leaves at most 10 credits for today, on any date.
+const small = await act("set_budget", { monthly_usd: 20 }, ctx);
+await db.run(`INSERT INTO ledger (what, credits, ref) VALUES ('test spend', ?, 'test-small-budget')`, Math.max(0, (small.left_today - 10) / (1 + 1 / small.days_left)));
 const sp = await act("get_plan", {}, ctx);
+await db.run(`DELETE FROM ledger WHERE ref = 'test-small-budget'`);
 ok(sp.items.some((w) => w.cut) && sp.more.length > 0, "with a small budget the plan shows the cut and what more would buy");
 ok((await act("pipeline", {}, ctx)).weighted > 0, "the pipeline has a weighted value");
 await act("clear_sample", {}, ctx);

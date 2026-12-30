@@ -93,8 +93,8 @@ example against a production Ads account.
 - For Ads API search + writes: `GOOGLE_ADS_SA_KEY_JSON` on the daily
   job only (optional until live mutates). Do not inject it on the
   dashboard. Scoreboard, search terms, positives, and ad groups come
-  from the warehouse. Campaign negatives and budgets use Ads search when
-  those Fivetran history tables are missing. REST version is v25
+  from the warehouse. Campaign negatives use Ads search when that
+  Fivetran history table is missing. Budgets are always read from Ads. REST version is v25
   (v19 is sunset). No developer-token header — the service account is
   enough.
 - For the LLM: Graphed Tools OpenRouter. `GRAPHED_TOKEN` is injected in
