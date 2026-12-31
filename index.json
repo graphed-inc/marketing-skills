@@ -249,6 +249,12 @@
         "light": "thumbnails/light.webp",
         "dark": "thumbnails/dark.webp"
       }
+    },
+    {
+      "name": "creative-approval",
+      "version": "0.1.0",
+      "path": "skills/creative-approval",
+      "summary": "Turn finished creative into one approval question, collect the answer in Slack, email or Verdo, and launch only what was chosen"
     }
   ]
 }
